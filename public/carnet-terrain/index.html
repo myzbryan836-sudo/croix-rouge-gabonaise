@@ -1581,6 +1581,40 @@ input:focus, select:focus, textarea:focus {
       </div>
 
       <div class="field">
+        <label for="r_objetperdu">Objet perdu</label>
+        <select id="r_objetperdu">
+          <option value="">Veuillez sélectionner</option>
+          <option>Oui</option>
+          <option>Non</option>
+        </select>
+      </div>
+      <div id="r_objetBloc" style="display:none;">
+        <div class="row2">
+          <div class="field">
+            <label for="r_objetType">Type d'objet perdu</label>
+            <select id="r_objetType">
+              <option value="">Veuillez sélectionner</option>
+              <option>Documents d'identité</option>
+              <option>Téléphone</option>
+              <option>Argent</option>
+              <option>Vêtements</option>
+              <option>Mobilier / électroménager</option>
+              <option>Bijoux</option>
+              <option>Autre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="r_objetProprio">Propriétaire de l'objet</label>
+            <input type="text" id="r_objetProprio" placeholder="Nom de la personne concernée">
+          </div>
+        </div>
+        <div class="field">
+          <label for="r_objetDesc">Description de l'objet perdu</label>
+          <textarea id="r_objetDesc" placeholder="Décrire l'objet (marque, couleur, numéro, circonstances de la perte)"></textarea>
+        </div>
+      </div>
+
+      <div class="field">
         <label for="r_feedback">Feedback</label>
         <textarea id="r_feedback" placeholder="Retour sur la situation observée"></textarea>
       </div>
@@ -2727,7 +2761,8 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         prePrimaire: 'Pr\u00e9-primaire', primaire: 'Primaire', secondaire: 'Secondaire', superieur: 'Sup\u00e9rieur',
         personnesVulnerables: 'Personnes vuln\u00e9rables', enfantsSansActe: 'Enfants sans acte de naissance',
         femmesEnAgeProcreer: 'Femmes en \u00e2ge de procr\u00e9er', typeMaison: 'Type de maison',
-        statutOccupant: 'Statut d\u2019occupation', feedback: 'Retour sur la situation', suggestions: 'Suggestions'
+        statutOccupant: 'Statut d\u2019occupation', feedback: 'Retour sur la situation', suggestions: 'Suggestions',
+        objetPerdu: 'Objet perdu', objetPerduType: 'Type d\u2019objet perdu', objetPerduProprietaire: 'Propri\u00e9taire de l\u2019objet', objetPerduDescription: 'Description de l\u2019objet perdu'
       };
       const skip = ['id', 'formType', 'photo', 'audio', 'media', 'tracking_token_hash'];
       const val = (k, v) => {
@@ -2977,6 +3012,11 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     }
   });
 
+  const r_objetSel = document.getElementById('r_objetperdu');
+  const r_objetBloc = document.getElementById('r_objetBloc');
+  const r_toggleObjet = () => { r_objetBloc.style.display = r_objetSel.value === 'Oui' ? '' : 'none'; };
+  r_objetSel.addEventListener('change', r_toggleObjet);
+
   const retourForm = document.getElementById('retourForm');
   const rSubmitBtn = document.getElementById('r_submitBtn');
   const rStampOverlay = document.getElementById('r_stampOverlay');
@@ -3025,6 +3065,10 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       femmesEnAgeProcreer: document.getElementById('r_femmesproc').value || 0,
       typeMaison: document.getElementById('r_typemaison').value,
       statutOccupant: document.getElementById('r_statutocc').value,
+      objetPerdu: document.getElementById('r_objetperdu').value,
+      objetPerduType: r_objetSel.value === 'Oui' ? document.getElementById('r_objetType').value : '',
+      objetPerduProprietaire: r_objetSel.value === 'Oui' ? document.getElementById('r_objetProprio').value : '',
+      objetPerduDescription: r_objetSel.value === 'Oui' ? document.getElementById('r_objetDesc').value : '',
       feedback: document.getElementById('r_feedback').value,
       suggestions: document.getElementById('r_suggestions').value,
       geo: retourGeo,
@@ -3049,6 +3093,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
 
   document.getElementById('r_newReportBtn').addEventListener('click', () => {
     retourForm.reset();
+    r_toggleObjet();
     selectedVulns = new Set();
     document.querySelectorAll('#vulnChips .chip').forEach(c => c.classList.remove('selected'));
     buildAgeGrid('ageGrid1', AGE1_LABELS, 'age1');
@@ -3114,6 +3159,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       card('Chef de famille', grid([item('Nom', r.chefFamille), item('\u00c2ge', has(r.age) ? r.age + ' ans' : ''), telItem, item('Nationalit\u00e9', r.nationalite), item('Profession', r.profession), item('Situation matrimoniale', r.matrimonial)])) +
       card('Localisation', grid([item('Province', r.province), item('Ville', r.ville), item('Arrondissement', r.arrondissement), item('Quartier', r.quartier), (r.geo && r.geo.lat != null ? item('Position GPS', r.geo.lat + ', ' + r.geo.lng) : '')])) +
       card('Sinistre et logement', grid([item('Type de sinistre', r.sinistre), item('Type de maison', r.typeMaison), item("Statut d'occupation", r.statutOccupant)])) +
+      card('Objet perdu', grid([item('Objet perdu', r.objetPerdu), item('Type', r.objetPerduType), item('Propri\u00e9taire', r.objetPerduProprietaire)]) + textBlock('Description', r.objetPerduDescription)) +
       card('Composition du m\u00e9nage', compo) +
       card('Scolarisation', chips(schooling)) +
       card('Personnes vuln\u00e9rables', chips(vulns)) +
@@ -3831,6 +3877,74 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  // --- Export Excel (.xlsx) : fiches class\u00e9es par province / ville / quartier, sans biblioth\u00e8que externe ---
+  function xlsxBlob(sheets) {
+    const enc = new TextEncoder();
+    const esc = (v) => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const colName = (n) => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+    const cell = (v, r, c, st) => {
+      const ref = colName(c) + (r + 1), sa = ' s="' + st + '"';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + sa + '><v>' + v + '</v></c>';
+      if (v === null || v === undefined || v === '') return '';
+      return '<c r="' + ref + '" t="inlineStr"' + sa + '><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+    };
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const files = [];
+    const sheetXml = (sh) => {
+      const all = [sh.headers].concat(sh.rows);
+      const widths = sh.headers.map((h, c) => {
+        let w = String(h).length;
+        for (let i = 1; i < Math.min(all.length, 200); i++) w = Math.max(w, String(all[i][c] == null ? '' : all[i][c]).length);
+        return Math.min(60, Math.max(11, w + 2));
+      });
+      const rowsXml = all.map((row, r) => '<row r="' + (r + 1) + '">' + row.map((v, c) => cell(v, r, c, r === 0 ? 1 : 2)).join('') + '</row>').join('');
+      return XML + '<worksheet ' + NS + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+        widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' + rowsXml + '</sheetData>' +
+        '<autoFilter ref="A1:' + colName(sh.headers.length - 1) + Math.max(1, all.length) + '"/></worksheet>';
+    };
+    files.push({ name: '[Content_Types].xml', data: enc.encode(XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>') });
+    files.push({ name: '_rels/.rels', data: enc.encode(XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
+    files.push({ name: 'xl/workbook.xml', data: enc.encode(XML + '<workbook ' + NS + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>') });
+    files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
+    files.push({ name: 'xl/styles.xml', data: enc.encode(XML + '<styleSheet ' + NS + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC8102E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') });
+    sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sheetXml(s)) }));
+    return new Blob([makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  function synExportXlsx() {
+    const rows = synFiltered();
+    if (!rows.length) { synToast('Aucune fiche \u00e0 exporter.'); return; }
+    const num = (x) => { if (x === null || x === undefined || x === '') return ''; const v = Number(x); return isNaN(v) ? '' : v; };
+    const kids = (arr, i) => (Array.isArray(arr) && arr[i]) ? num(arr[i].value) : '';
+    const fiches = [], objets = [], sigs = [];
+    synSorted(synTree(rows)).forEach(p => synSorted(p.kids).forEach(v => synSorted(v.kids).forEach(n => synSortCases(n.cases).forEach(r => {
+      const c = synCoords(r), lat = c ? c[0] : '', lng = c ? c[1] : '', loc = [p.name, v.name, n.name];
+      if (synIsRetour(r)) {
+        const pj = [r.photo ? 'photo' : '', r.audio ? 'audio' : ''].filter(Boolean).join(', ');
+        fiches.push([].concat(loc.slice(0, 2), [r.arrondissement || '', n.name, r.ref || '', synDate(r, true), r.sinistre || '', r.vulnerable || '', r.chefFamille || '', num(r.age), r.telephone || '', r.nationalite || '', r.profession || '', r.matrimonial || '', r.handicap || '', num(r.tailleMenage), num(r.repasParJour)],
+          AGE1_LABELS.map((l, i) => kids(r.enfants0a8, i)), AGE2_LABELS.map((l, i) => kids(r.enfants9a13, i)),
+          [num(r.prePrimaire), num(r.primaire), num(r.secondaire), num(r.superieur), (r.personnesVulnerables || []).join(', '), num(r.enfantsSansActe), num(r.femmesEnAgeProcreer), r.typeMaison || '', r.statutOccupant || '',
+           r.objetPerdu || '', r.objetPerduType || '', r.objetPerduProprietaire || '', r.objetPerduDescription || '', r.feedback || '', r.suggestions || '', lat, lng, pj]));
+        if (r.objetPerdu === 'Oui') objets.push([loc[0], loc[1], loc[2], r.ref || '', synDate(r, true), r.chefFamille || '', r.telephone || '', r.objetPerduType || '', r.objetPerduProprietaire || '', r.objetPerduDescription || '']);
+      } else {
+        sigs.push([loc[0], loc[1], loc[2], r.ref || '', synDate(r, true), r.volunteer || '', r.brigade || '', r.eventType || '', r.description || '', num(r.affected), r.location || '', (r.needs || []).join(', '), synLevelInfo(r).text, synCaseState(r).text, lat, lng]);
+      }
+    }))));
+    const blob = xlsxBlob([
+      { name: 'Fiches famille', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Type de sinistre', 'Famille vuln\u00e9rable', 'Chef de famille', '\u00c2ge', 'T\u00e9l\u00e9phone', 'Nationalit\u00e9', 'Situation professionnelle', 'Situation matrimoniale', 'Handicap', 'Taille du m\u00e9nage', 'Repas par jour']
+        .concat(AGE1_LABELS.map(l => 'Enfants ' + l), AGE2_LABELS.map(l => 'Enfants ' + l), ['Pr\u00e9-primaire', 'Primaire', 'Secondaire', 'Sup\u00e9rieur', 'Personnes vuln\u00e9rables', 'Enfants sans acte de naissance', 'Femmes en \u00e2ge de procr\u00e9er', 'Type de maison', 'Statut de l\u2019occupant', 'Objet perdu', 'Type d\u2019objet perdu', 'Propri\u00e9taire de l\u2019objet', 'Description de l\u2019objet perdu', 'Retour sur la situation', 'Suggestions', 'Latitude', 'Longitude', 'Pi\u00e8ces jointes']), rows: fiches },
+      { name: 'Objets perdus', headers: ['Province', 'Ville', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Chef de famille', 'T\u00e9l\u00e9phone', 'Type d\u2019objet', 'Propri\u00e9taire', 'Description'], rows: objets },
+      { name: 'Signalements', headers: ['Province', 'Ville', 'Quartier', 'R\u00e9f\u00e9rence', 'Date', 'Volontaire', 'Brigade / Zone', 'Type d\u2019\u00e9v\u00e9nement', 'Description', 'Personnes affect\u00e9es', 'Localisation', 'Besoins', 'Niveau d\u2019urgence', 'Statut', 'Latitude', 'Longitude'], rows: sigs }
+    ]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'carnet-terrain_fiches_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
   function synOpen() {
     synEnsure();
     document.getElementById('synOverlay').style.display = 'block';
@@ -4022,6 +4136,7 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
           '<div id="synTop" class="syn-top"><div><h2>Tableau de bord</h2><p>Suivi des signalements et des fiches sur le terrain \u00b7 <span id="synStamp"></span></p></div>' +
             '<div class="syn-actions syn-noprint">' +
               '<button type="button" class="syn-btn" id="synRefresh">Actualiser</button>' +
+              '<button type="button" class="syn-btn" id="synXlsx">Exporter (Excel)</button>' +
               '<button type="button" class="syn-btn" id="synCsv">Exporter (CSV)</button>' +
               '<button type="button" class="syn-btn" id="synPrint">Imprimer</button>' +
               '<button type="button" class="syn-btn primary" id="synClose">Fermer</button>' +
@@ -4084,6 +4199,7 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
       const t = e.target;
       if (t.closest('#synClose')) { synClose(); return; }
       if (t.closest('#synRefresh')) { synLoad(); return; }
+      if (t.closest('#synXlsx')) { synExportXlsx(); return; }
       if (t.closest('#synCsv')) { synExportCsv(); return; }
       if (t.closest('#synPrint')) { window.print(); return; }
       if (t.closest('#synReset')) { resetFilters(); synRender(); return; }
@@ -4168,13 +4284,14 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
     sinistre: 'Sinistre', vulnerable: 'Famille vuln\u00e9rable', typeMaison: 'Type de maison', statutOccupant: 'Statut d\u2019occupation',
     tailleMenage: 'Taille du m\u00e9nage', repasParJour: 'Repas par jour', prePrimaire: 'Pr\u00e9-primaire', primaire: 'Primaire', secondaire: 'Secondaire',
     superieur: 'Sup\u00e9rieur', enfantsSansActe: 'Enfants sans acte de naissance', femmesEnAgeProcreer: 'Femmes en \u00e2ge de procr\u00e9er',
-    personnesVulnerables: 'Personnes vuln\u00e9rables (s\u00e9par\u00e9es par des virgules)', feedback: 'Retour sur la situation', suggestions: 'Suggestions'
+    personnesVulnerables: 'Personnes vuln\u00e9rables (s\u00e9par\u00e9es par des virgules)', feedback: 'Retour sur la situation', suggestions: 'Suggestions',
+    objetPerdu: 'Objet perdu (Oui / Non)', objetPerduType: 'Type d\u2019objet perdu', objetPerduProprietaire: 'Propri\u00e9taire de l\u2019objet', objetPerduDescription: 'Description de l\u2019objet perdu'
   };
   const EDIT_NUM = ['affected', 'age', 'tailleMenage', 'repasParJour', 'prePrimaire', 'primaire', 'secondaire', 'superieur', 'enfantsSansActe', 'femmesEnAgeProcreer'];
-  const EDIT_TEXTAREA = ['description', 'feedback', 'suggestions'];
+  const EDIT_TEXTAREA = ['description', 'feedback', 'suggestions', 'objetPerduDescription'];
   const EDIT_LIST = ['needs', 'personnesVulnerables'];
   const EDIT_FIELDS_SIG = ['eventType', 'brigade', 'location', 'volunteer', 'affected', 'level', 'status', 'needs', 'description'];
-  const EDIT_FIELDS_RET = ['chefFamille', 'age', 'telephone', 'nationalite', 'profession', 'matrimonial', 'handicap', 'province', 'ville', 'arrondissement', 'quartier', 'sinistre', 'vulnerable', 'typeMaison', 'statutOccupant', 'tailleMenage', 'repasParJour', 'prePrimaire', 'primaire', 'secondaire', 'superieur', 'enfantsSansActe', 'femmesEnAgeProcreer', 'personnesVulnerables', 'feedback', 'suggestions'];
+  const EDIT_FIELDS_RET = ['chefFamille', 'age', 'telephone', 'nationalite', 'profession', 'matrimonial', 'handicap', 'province', 'ville', 'arrondissement', 'quartier', 'sinistre', 'vulnerable', 'typeMaison', 'statutOccupant', 'tailleMenage', 'repasParJour', 'prePrimaire', 'primaire', 'secondaire', 'superieur', 'enfantsSansActe', 'femmesEnAgeProcreer', 'personnesVulnerables', 'objetPerdu', 'objetPerduType', 'objetPerduProprietaire', 'objetPerduDescription', 'feedback', 'suggestions'];
 
   function recEnsureStyle() {
     if (document.getElementById('rec-style')) return;
