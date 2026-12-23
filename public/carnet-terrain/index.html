@@ -1625,10 +1625,10 @@ input:focus, select:focus, textarea:focus {
 
       <div class="row2">
         <div class="field">
-          <label>Prendre une photo</label>
-          <input type="file" id="r_photoInput" accept="image/*" capture="environment" class="file-input">
-          <img id="r_photoPreview" class="media-preview" style="display:none;">
-          <p class="hint" id="r_photoHint"></p>
+          <label>Photos de la famille (5 maximum)</label>
+          <input type="file" id="r_photoInput" accept="image/*" capture="environment" multiple class="file-input">
+          <div class="media-grid" id="r_photoGrid"></div>
+          <p class="hint" id="r_photoHint">0 / 5 photo(s) ajoutée(s)</p>
         </div>
         <div class="field">
           <label>Enregistrement vocal</label>
@@ -2709,7 +2709,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         const res = dataUrlToBytes(dataUrl);
         files.push({ name: base + '.' + extFromMime(res.mime), data: res.bytes });
       };
-      if (rec.photo) addMedia(rec.photo, 'photo');
+      if (Array.isArray(rec.photos) && rec.photos.length) rec.photos.forEach((p, i) => addMedia(p, 'photo_' + (i + 1))); else if (rec.photo) addMedia(rec.photo, 'photo');
       if (rec.audio) addMedia(rec.audio, 'audio');
       if (Array.isArray(rec.media)) rec.media.forEach((m, i) => {
         if (m && m.dataUrl) addMedia(m.dataUrl, (m.type === 'video' ? 'video_' : 'photo_') + (i + 1));
@@ -2764,7 +2764,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         statutOccupant: 'Statut d\u2019occupation', feedback: 'Retour sur la situation', suggestions: 'Suggestions',
         objetPerdu: 'Objet perdu', objetPerduType: 'Type d\u2019objet perdu', objetPerduProprietaire: 'Propri\u00e9taire de l\u2019objet', objetPerduDescription: 'Description de l\u2019objet perdu'
       };
-      const skip = ['id', 'formType', 'photo', 'audio', 'media', 'tracking_token_hash'];
+      const skip = ['id', 'formType', 'photo', 'photos', 'audio', 'media', 'tracking_token_hash'];
       const val = (k, v) => {
         if (v === null || v === undefined) return '';
         if (k === 'timestamp') { const d = new Date(v); return isNaN(d.getTime()) ? String(v) : d.toLocaleString('fr-FR'); }
@@ -2780,7 +2780,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
       const keys = Object.keys(rec).filter(k => skip.indexOf(k) === -1);
       const attached = [];
-      if (rec.photo) attached.push('photo');
+      if (Array.isArray(rec.photos) && rec.photos.length) attached.push(rec.photos.length + ' photo(s)'); else if (rec.photo) attached.push('photo');
       if (rec.audio) attached.push('audio vocal');
       if (Array.isArray(rec.media) && rec.media.length) attached.push(rec.media.length + ' photo(s)/vid\u00e9o(s)');
       const head = keys.map(k => q(LABELS[k] || k)).concat(q('Pi\u00e8ces jointes (non incluses)')).join(';');
@@ -2931,38 +2931,60 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     });
   });
 
-  // Photo : compression côté navigateur avant stockage (garde les fiches légères)
-  let photoDataUrl = null;
+  // Photos : jusqu'à 5, compressées côté navigateur avant stockage (garde les fiches légères)
+  const MAX_RETOUR_PHOTOS = 5;
+  let photoList = [];
   const photoInput = document.getElementById('r_photoInput');
-  const photoPreview = document.getElementById('r_photoPreview');
+  const photoGrid = document.getElementById('r_photoGrid');
   const photoHint = document.getElementById('r_photoHint');
-  photoInput.addEventListener('change', () => {
-    const file = photoInput.files[0];
-    if (!file) return;
-    photoHint.textContent = 'Traitement de la photo...';
-    const img = new Image();
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      img.onload = () => {
-        const maxDim = 900;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          const scale = maxDim / Math.max(width, height);
-          width = Math.round(width * scale);
-          height = Math.round(height * scale);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        photoDataUrl = canvas.toDataURL('image/jpeg', 0.6);
-        photoPreview.src = photoDataUrl;
-        photoPreview.style.display = 'block';
-        photoHint.textContent = 'Photo prête à être transmise.';
+  function renderPhotoGrid() {
+    photoGrid.innerHTML = photoList.map((p, i) => '<div class="media-thumb"><img src="' + p + '" alt="photo"><button type="button" class="media-remove" data-index="' + i + '">x</button></div>').join('');
+    photoHint.textContent = photoList.length + ' / ' + MAX_RETOUR_PHOTOS + ' photo(s) ajoutée(s)';
+  }
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.onload = () => {
+          const maxDim = 900;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.6));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
       };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  photoGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.media-remove');
+    if (!btn) return;
+    photoList.splice(parseInt(btn.dataset.index, 10), 1);
+    renderPhotoGrid();
   });
+  photoInput.addEventListener('change', async () => {
+    const files = Array.from(photoInput.files || []);
+    let limitReached = false;
+    for (const file of files) {
+      if (photoList.length >= MAX_RETOUR_PHOTOS) { limitReached = true; break; }
+      try { photoList.push(await shrinkPhoto(file)); }
+      catch (err) { console.error('Erreur de lecture de la photo :', err); }
+    }
+    renderPhotoGrid();
+    if (limitReached) photoHint.textContent = 'Limite de ' + MAX_RETOUR_PHOTOS + ' photos atteinte';
+    photoInput.value = '';
+  });
+  renderPhotoGrid();
 
   // Enregistreur vocal
   let mediaRecorder = null;
@@ -3072,7 +3094,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       feedback: document.getElementById('r_feedback').value,
       suggestions: document.getElementById('r_suggestions').value,
       geo: retourGeo,
-      photo: photoDataUrl,
+      photo: photoList[0] || null, photos: photoList.slice(),
       audio: audioDataUrl
     };
 
@@ -3098,9 +3120,9 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     document.querySelectorAll('#vulnChips .chip').forEach(c => c.classList.remove('selected'));
     buildAgeGrid('ageGrid1', AGE1_LABELS, 'age1');
     buildAgeGrid('ageGrid2', AGE2_LABELS, 'age2');
-    photoDataUrl = null;
-    photoPreview.style.display = 'none';
-    photoHint.textContent = '';
+    photoList = [];
+    renderPhotoGrid();
+    
     audioDataUrl = null;
     audioPreview.style.display = 'none';
     voiceStatus.textContent = 'Aucun enregistrement';
@@ -3142,9 +3164,10 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       (young.length ? '<div class="rd-sublabel">Enfants de 0 \u00e0 8 ans</div>' + chips(young) : '') +
       (older.length ? '<div class="rd-sublabel">Enfants de 9 \u00e0 13 ans</div>' + chips(older) : '');
 
-    const photoOk = has(r.photo) && String(r.photo).indexOf('data:image') === 0;
+    const allPhotos = (Array.isArray(r.photos) && r.photos.length ? r.photos : (has(r.photo) ? [r.photo] : [])).filter(p => String(p).indexOf('data:image') === 0);
+    const photoOk = allPhotos.length > 0;
     const audioOk = has(r.audio) && String(r.audio).indexOf('data:') === 0;
-    const media = (photoOk ? '<div class="rd-media"><img src="' + r.photo + '" alt="Photo de la fiche"></div>' : '') +
+    const media = (photoOk ? allPhotos.map(p => '<div class="rd-media"><img src="' + p + '" alt="Photo de la fiche"></div>').join('') : '') +
       (audioOk ? '<div class="rd-media"><div class="rd-sublabel">Enregistrement vocal</div><audio controls src="' + r.audio + '"></audio></div>' : '');
 
     document.getElementById('detailModalTitle').textContent = (r.ref || '') + ' \u00b7 Fiche famille';
@@ -3167,14 +3190,14 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       card('Pi\u00e8ces jointes', media) +
       '<div style="margin-top:14px"><button type="button" class="modal-btn" id="rdDlZip" style="width:100%">T\u00e9l\u00e9charger le dossier complet (ZIP)</button></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
         '<button type="button" class="modal-btn secondary" id="rdDlCsv" style="flex:1 1 auto">T\u00e9l\u00e9charger la fiche (CSV)</button>' +
-        (photoOk ? '<button type="button" class="modal-btn secondary" id="rdDlPhoto" style="flex:1 1 auto">T\u00e9l\u00e9charger la photo</button>' : '') +
+        (photoOk ? '<button type="button" class="modal-btn secondary" id="rdDlPhoto" style="flex:1 1 auto">T\u00e9l\u00e9charger ' + (allPhotos.length > 1 ? 'les photos' : 'la photo') + '</button>' : '') +
         (audioOk ? '<button type="button" class="modal-btn secondary" id="rdDlAudio" style="flex:1 1 auto">T\u00e9l\u00e9charger l\u2019audio</button>' : '') +
       '</div>';
     const refName = String(r.ref || '').replace('#', '');
     const bCsv = document.getElementById('rdDlCsv');
     if (bCsv) bCsv.onclick = () => exportRecordFile(r, true);
     const bPhoto = document.getElementById('rdDlPhoto');
-    if (bPhoto) bPhoto.onclick = () => downloadDataUrl(r.photo, 'carnet-terrain_photo_' + refName);
+    if (bPhoto) bPhoto.onclick = () => allPhotos.forEach((p, i) => setTimeout(() => downloadDataUrl(p, 'carnet-terrain_photo_' + refName + (allPhotos.length > 1 ? '_' + (i + 1) : '')), i * 400));
     const bAudio = document.getElementById('rdDlAudio');
     if (bAudio) bAudio.onclick = () => downloadDataUrl(r.audio, 'carnet-terrain_audio_' + refName);
     const bZip = document.getElementById('rdDlZip');
@@ -3921,7 +3944,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     synSorted(synTree(rows)).forEach(p => synSorted(p.kids).forEach(v => synSorted(v.kids).forEach(n => synSortCases(n.cases).forEach(r => {
       const c = synCoords(r), lat = c ? c[0] : '', lng = c ? c[1] : '', loc = [p.name, v.name, n.name];
       if (synIsRetour(r)) {
-        const pj = [r.photo ? 'photo' : '', r.audio ? 'audio' : ''].filter(Boolean).join(', ');
+        const pj = [(Array.isArray(r.photos) && r.photos.length) ? r.photos.length + ' photo(s)' : (r.photo ? '1 photo' : ''), r.audio ? 'audio' : ''].filter(Boolean).join(', ');
         fiches.push([].concat(loc.slice(0, 2), [r.arrondissement || '', n.name, r.ref || '', synDate(r, true), r.sinistre || '', r.vulnerable || '', r.chefFamille || '', num(r.age), r.telephone || '', r.nationalite || '', r.profession || '', r.matrimonial || '', r.handicap || '', num(r.tailleMenage), num(r.repasParJour)],
           AGE1_LABELS.map((l, i) => kids(r.enfants0a8, i)), AGE2_LABELS.map((l, i) => kids(r.enfants9a13, i)),
           [num(r.prePrimaire), num(r.primaire), num(r.secondaire), num(r.superieur), (r.personnesVulnerables || []).join(', '), num(r.enfantsSansActe), num(r.femmesEnAgeProcreer), r.typeMaison || '', r.statutOccupant || '',
