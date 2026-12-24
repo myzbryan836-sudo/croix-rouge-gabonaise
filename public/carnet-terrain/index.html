@@ -3935,9 +3935,97 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     return new Blob([makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
-  function synExportXlsx() {
-    const rows = synFiltered();
-    if (!rows.length) { synToast('Aucune fiche \u00e0 exporter.'); return; }
+  // --- Choix de la p\u00e9riode avant l'export Excel ---
+  function synPeriodRange(key, fromStr, toStr) {
+    const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+    const eod = (d) => { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; };
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const now = new Date();
+    if (key === 'today') return { from: sod(now), to: eod(now), tag: iso(now) };
+    if (key === '7' || key === '30') {
+      const f = sod(now); f.setDate(f.getDate() - (Number(key) - 1));
+      return { from: f, to: eod(now), tag: iso(f) + '_au_' + iso(now) };
+    }
+    if (key === 'month') { const f = new Date(now.getFullYear(), now.getMonth(), 1); return { from: f, to: eod(now), tag: iso(f) + '_au_' + iso(now) }; }
+    if (key === 'custom') {
+      const f = fromStr ? new Date(fromStr + 'T00:00:00') : null;
+      const t = toStr ? eod(new Date(toStr + 'T00:00:00')) : null;
+      return { from: f, to: t, tag: (fromStr || 'debut') + '_au_' + (toStr || iso(now)) };
+    }
+    return { from: null, to: null, tag: 'tout' };
+  }
+  function synInRange(r, range) {
+    if (!range || (!range.from && !range.to)) return true;
+    const t = new Date(r.timestamp).getTime();
+    if (isNaN(t)) return false;
+    if (range.from && t < range.from.getTime()) return false;
+    if (range.to && t > range.to.getTime()) return false;
+    return true;
+  }
+
+  function synOpenExportDialog() {
+    const old = document.getElementById('synExpOverlay');
+    if (old) old.remove();
+    if (!document.getElementById('synExpStyle')) {
+      const st = document.createElement('style');
+      st.id = 'synExpStyle';
+      st.textContent = '#synExpOverlay{position:fixed;inset:0;z-index:10100;background:rgba(16,22,30,.58);display:flex;align-items:center;justify-content:center;padding:16px}' +
+        '#synExpBox{background:#fff;color:#1c2430;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}' +
+        '#synExpBox h3{margin:0 0 6px;font-size:18px;font-weight:800}#synExpBox p{margin:0 0 12px;font-size:13.5px;color:#5b6676;line-height:1.45}' +
+        '.synExpChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}' +
+        '.synExpChip{border:1.5px solid #d5dbe3;background:#fff;color:#1c2430;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}' +
+        '.synExpChip.on{background:#c8102e;border-color:#c8102e;color:#fff}' +
+        '.synExpDates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.synExpDates label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}' +
+        '.synExpDates input{border:1.5px solid #d5dbe3;border-radius:10px;padding:9px;font-size:14px;font-family:inherit}' +
+        '#synExpBox .synExpCount{font-weight:700;color:#1c2430;margin:0 0 14px}' +
+        '.synExpActions{display:flex;gap:10px;justify-content:flex-end}.synExpActions button{border-radius:12px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid #d5dbe3;background:#fff;color:#1c2430}' +
+        '.synExpActions button#synExpGo{background:#c8102e;border-color:#c8102e;color:#fff}.synExpActions button:disabled{opacity:.45;cursor:not-allowed}';
+      document.head.appendChild(st);
+    }
+    const PRESETS = [['today', 'Aujourd\u2019hui'], ['7', '7 derniers jours'], ['30', '30 derniers jours'], ['month', 'Ce mois'], ['all', 'Tout'], ['custom', 'Personnalis\u00e9e']];
+    let key = '7';
+    const overlay = document.createElement('div');
+    overlay.id = 'synExpOverlay';
+    overlay.innerHTML = '<div id="synExpBox" role="dialog" aria-modal="true" aria-label="Exporter vers Excel">' +
+      '<h3>Exporter vers Excel</h3>' +
+      '<p>Choisissez la p\u00e9riode \u00e0 exporter. Les filtres du tableau de bord (province, ville, type) restent appliqu\u00e9s.</p>' +
+      '<div class="synExpChips">' + PRESETS.map(p => '<button type="button" class="synExpChip" data-key="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
+      '<div class="synExpDates" id="synExpDates" style="display:none"><label>Du<input type="date" id="synExpFrom"></label><label>Au<input type="date" id="synExpTo"></label></div>' +
+      '<p class="synExpCount" id="synExpCount"></p>' +
+      '<div class="synExpActions"><button type="button" id="synExpCancel">Annuler</button><button type="button" id="synExpGo">T\u00e9l\u00e9charger</button></div></div>';
+    document.body.appendChild(overlay);
+    const today = new Date();
+    const todayIso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const elFrom = overlay.querySelector('#synExpFrom'), elTo = overlay.querySelector('#synExpTo');
+    elFrom.max = todayIso; elTo.max = todayIso;
+    const base = synFiltered();
+    let range = synPeriodRange(key);
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    function refresh() {
+      overlay.querySelectorAll('.synExpChip').forEach(c => c.classList.toggle('on', c.dataset.key === key));
+      overlay.querySelector('#synExpDates').style.display = key === 'custom' ? 'grid' : 'none';
+      range = synPeriodRange(key, elFrom.value, elTo.value);
+      const bad = key === 'custom' && range.from && range.to && range.from.getTime() > range.to.getTime();
+      const n = bad ? 0 : base.filter(r => synInRange(r, range)).length;
+      overlay.querySelector('#synExpCount').textContent = bad ? 'La date de d\u00e9but doit \u00eatre avant la date de fin.' : n + ' \u00e9l\u00e9ment(s) (fiches et signalements) dans cette p\u00e9riode';
+      overlay.querySelector('#synExpGo').disabled = n === 0;
+    }
+    overlay.addEventListener('click', (e) => {
+      const chip = e.target.closest('.synExpChip');
+      if (chip) { key = chip.dataset.key; refresh(); return; }
+      if (e.target === overlay || e.target.closest('#synExpCancel')) { close(); return; }
+      if (e.target.closest('#synExpGo')) { const r = range; close(); synExportXlsx(r); }
+    });
+    elFrom.addEventListener('change', refresh);
+    elTo.addEventListener('change', refresh);
+    refresh();
+  }
+
+  function synExportXlsx(range) {
+    const rows = synFiltered().filter(r => synInRange(r, range));
+    if (!rows.length) { synToast(range ? 'Aucune fiche sur cette p\u00e9riode.' : 'Aucune fiche \u00e0 exporter.'); return; }
     const num = (x) => { if (x === null || x === undefined || x === '') return ''; const v = Number(x); return isNaN(v) ? '' : v; };
     const kids = (arr, i) => (Array.isArray(arr) && arr[i]) ? num(arr[i].value) : '';
     const fiches = [], objets = [], sigs = [];
@@ -3963,7 +4051,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'carnet-terrain_fiches_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    a.download = 'carnet-terrain_fiches_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.xlsx';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
@@ -4222,7 +4310,7 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
       const t = e.target;
       if (t.closest('#synClose')) { synClose(); return; }
       if (t.closest('#synRefresh')) { synLoad(); return; }
-      if (t.closest('#synXlsx')) { synExportXlsx(); return; }
+      if (t.closest('#synXlsx')) { synOpenExportDialog(); return; }
       if (t.closest('#synCsv')) { synExportCsv(); return; }
       if (t.closest('#synPrint')) { window.print(); return; }
       if (t.closest('#synReset')) { resetFilters(); synRender(); return; }
