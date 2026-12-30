@@ -4411,7 +4411,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         for (let i = 1; i < Math.min(all.length, 200); i++) w = Math.max(w, String(all[i][c] == null ? '' : all[i][c]).length);
         return Math.min(60, Math.max(11, w + 2));
       });
-      const rowsXml = all.map((row, r) => '<row r="' + (r + 1) + '">' + row.map((v, c) => cell(v, r, c, r === 0 ? 1 : 2)).join('') + '</row>').join('');
+      const rowsXml = all.map((row, r) => '<row r="' + (r + 1) + '">' + row.map((v, c) => cell(v, r, c, r === 0 ? 1 : (row.bold ? 3 : 2))).join('') + '</row>').join('');
       return XML + '<worksheet ' + NS + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
         widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' + rowsXml + '</sheetData>' +
         '<autoFilter ref="A1:' + colName(sh.headers.length - 1) + Math.max(1, all.length) + '"/></worksheet>';
@@ -4420,7 +4420,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     files.push({ name: '_rels/.rels', data: enc.encode(XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
     files.push({ name: 'xl/workbook.xml', data: enc.encode(XML + '<workbook ' + NS + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>') });
     files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
-    files.push({ name: 'xl/styles.xml', data: enc.encode(XML + '<styleSheet ' + NS + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC8102E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') });
+    files.push({ name: 'xl/styles.xml', data: enc.encode(XML + '<styleSheet ' + NS + '><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC8102E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEFF3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') });
     sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sheetXml(s)) }));
     return new Blob([makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
@@ -4462,7 +4462,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       st.textContent = '#synExpOverlay{position:fixed;inset:0;z-index:10100;background:rgba(16,22,30,.58);display:flex;align-items:center;justify-content:center;padding:16px}' +
         '#synExpBox{background:#fff;color:#1c2430;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}' +
         '#synExpBox h3{margin:0 0 6px;font-size:18px;font-weight:800}#synExpBox p{margin:0 0 12px;font-size:13.5px;color:#5b6676;line-height:1.45}' +
-        '.synExpChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.synExpLbl{font-size:13px;font-weight:700;margin:2px 0 6px}' +
+        '.synExpChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.synExpLbl{font-size:13px;font-weight:700;margin:2px 0 6px}.synExpOpt{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 6px}' +
         '.synExpChip{border:1.5px solid #d5dbe3;background:#fff;color:#1c2430;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}' +
         '.synExpChip.on{background:#c8102e;border-color:#c8102e;color:#fff}' +
         '.synExpDates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.synExpDates label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}' +
@@ -4487,6 +4487,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       '<div class="synExpLbl">P\u00e9riode</div>' +
       '<div class="synExpChips">' + PRESETS.map(p => '<button type="button" class="synExpChip" data-key="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
       '<div class="synExpDates" id="synExpDates" style="display:none"><label>Du<input type="date" id="synExpFrom"></label><label>Au<input type="date" id="synExpTo"></label></div>' +
+      (isCsv ? '' : '<div class="synExpLbl">Contenu du fichier</div><label class="synExpOpt"><input type="checkbox" id="synExpResume" checked> R\u00e9sum\u00e9 du rapport (chiffres par zone et par type, \u00e9volution)</label><label class="synExpOpt"><input type="checkbox" id="synExpDetail" checked> Fiches d\u00e9taill\u00e9es</label><div style="height:8px"></div>') +
       '<p class="synExpCount" id="synExpCount"></p>' +
       '<div class="synExpActions"><button type="button" id="synExpCancel">Annuler</button><button type="button" id="synExpGo">T\u00e9l\u00e9charger</button></div></div>';
     document.body.appendChild(overlay);
@@ -4513,8 +4514,10 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       overlay.querySelector('#synExpTypes').innerHTML = EXP_TYPES.map(t => '<button type="button" class="synExpChip synExpType' + (sel[t[0]] ? ' on' : '') + '" data-type="' + t[0] + '">' + t[1] + ' (' + counts[t[0]] + ')</button>').join('');
       const n = EXP_TYPES.reduce((acc, t) => acc + (sel[t[0]] ? counts[t[0]] : 0), 0);
       const none = !EXP_TYPES.some(t => sel[t[0]]);
-      overlay.querySelector('#synExpCount').textContent = bad ? 'La date de d\u00e9but doit \u00eatre avant la date de fin.' : (none ? 'Cochez au moins un type de fiches.' : n + ' \u00e9l\u00e9ment(s) \u00e0 exporter');
-      overlay.querySelector('#synExpGo').disabled = n === 0;
+      const rEl = overlay.querySelector('#synExpResume'), dEl = overlay.querySelector('#synExpDetail');
+      const noContent = !isCsv && !rEl.checked && !dEl.checked;
+      overlay.querySelector('#synExpCount').textContent = bad ? 'La date de d\u00e9but doit \u00eatre avant la date de fin.' : (none ? 'Cochez au moins un type de fiches.' : (noContent ? 'Cochez au moins un contenu du fichier.' : n + ' \u00e9l\u00e9ment(s) \u00e0 exporter'));
+      overlay.querySelector('#synExpGo').disabled = n === 0 || noContent;
     }
     overlay.addEventListener('click', (e) => {
       const tchip = e.target.closest('.synExpType');
@@ -4525,16 +4528,122 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       if (e.target.closest('#synExpGo')) {
         const r = range;
         const types = EXP_TYPES.map(t => t[0]).filter(k => sel[k]);
+        const o = isCsv ? null : { resume: overlay.querySelector('#synExpResume').checked, detail: overlay.querySelector('#synExpDetail').checked };
         close();
-        if (isCsv) synExportCsv(r, types); else synExportXlsx(r, types);
+        if (isCsv) synExportCsv(r, types); else synExportXlsx(r, types, o);
       }
     });
+    ['#synExpResume', '#synExpDetail'].forEach(id => { const el = overlay.querySelector(id); if (el) el.addEventListener('change', refresh); });
     elFrom.addEventListener('change', refresh);
     elTo.addEventListener('change', refresh);
     refresh();
   }
 
-  function synExportXlsx(range, types) {
+  // --- Rapport par p\u00e9riode : r\u00e9sum\u00e9 chiffr\u00e9 (sans noms ni coordonn\u00e9es) ---
+  function synBuildReport(rows, range, types) {
+    const has = (k) => !types || types.indexOf(k) !== -1;
+    const bold = (a) => { a.bold = true; return a; };
+    const pct = (n, t) => t ? synPct(n, t) : '';
+    const fmtD = (d) => d.toLocaleDateString('fr-FR');
+    const grp = (k) => rows.filter(r => synExportGroup(r) === k);
+    const sig = grp('signalements'), fam = grp('famille'), epiAll = grp('epidemie');
+    const epi = epiAll.filter(synIsEpi);
+    const oldKids = epiAll.length - epi.length;
+    const sum = (arr, f) => arr.reduce((acc, r) => acc + (Number(f(r)) || 0), 0);
+    const by = (arr, keyFn) => {
+      const m = new Map();
+      arr.forEach(r => { const k = keyFn(r); m.set(k, (m.get(k) || 0) + 1); });
+      return Array.from(m, ([name, n]) => ({ name: name, n: n })).sort((a, b) => b.n - a.n);
+    };
+    const res = [];
+    const add = (rub, label, n, total) => res.push([rub, label, n, total ? pct(n, total) : '']);
+    const addList = (rub, prefix, list, total, limit) => list.slice(0, limit || 99).forEach(x => add(rub, prefix + x.name, x.n, total));
+
+    let periode = 'Toutes les dates';
+    if (range && (range.from || range.to)) periode = 'du ' + (range.from ? fmtD(range.from) : 'd\u00e9but') + ' au ' + fmtD(range.to || new Date());
+    res.push(bold(['Rapport', 'P\u00e9riode', periode, '']));
+    res.push(['Rapport', 'G\u00e9n\u00e9r\u00e9 le', new Date().toLocaleString('fr-FR'), '']);
+    res.push(['Rapport', 'Types de fiches', EXP_TYPES.filter(t => has(t[0])).map(t => t[1]).join(', '), '']);
+    res.push(['Rapport', 'Total d\u2019\u00e9l\u00e9ments', rows.length, '']);
+    res.push(['Rapport', 'Personnes concern\u00e9es', sum(rows, synPeople), '']);
+
+    if (has('signalements') && sig.length) {
+      res.push(bold(['Signalements', 'Total', sig.length, '']));
+      add('Signalements', 'Cas trait\u00e9s', sig.filter(synIsDone).length, sig.length);
+      add('Signalements', 'Cas en cours', sig.filter(synIsProg).length, sig.length);
+      add('Signalements', 'Cas urgents', sig.filter(synIsUrgent).length, sig.length);
+      add('Signalements', 'Personnes affect\u00e9es', sum(sig, r => r.affected), 0);
+      addList('Signalements', 'Type : ', by(sig, synEventType), sig.length, 12);
+    }
+    if (has('famille') && fam.length) {
+      res.push(bold(['Fiches famille', 'Total', fam.length, '']));
+      add('Fiches famille', 'Familles vuln\u00e9rables', fam.filter(synIsVuln).length, fam.length);
+      add('Fiches famille', 'Personnes dans les m\u00e9nages', sum(fam, r => r.tailleMenage), 0);
+      add('Fiches famille', 'Fiches avec objet perdu', fam.filter(r => r.objetPerdu === 'Oui').length, fam.length);
+      addList('Fiches famille', 'Sinistre : ', by(fam, r => r.sinistre || 'Non renseign\u00e9'), fam.length, 12);
+    }
+    if (has('epidemie') && epiAll.length) {
+      res.push(bold(['\u00c9pid\u00e9mie', 'Cas suspects', epi.length, '']));
+      addList('\u00c9pid\u00e9mie', 'Type d\u2019\u00e9pid\u00e9mie : ', by(epi, synEpiType), epi.length, 12);
+      addList('\u00c9pid\u00e9mie', 'Tranche d\u2019\u00e2ge : ', by(epi, synEpiTranche), epi.length, 6);
+      SUIVI_ORDER.forEach(st => add('\u00c9pid\u00e9mie', 'Suivi sanitaire : ' + st, epi.filter(r => synSuivi(r) === st).length, epi.length));
+      add('\u00c9pid\u00e9mie', 'Vaccin\u00e9s', epi.filter(r => r.vaccine === 'Oui').length, epi.length);
+      add('\u00c9pid\u00e9mie', 'Non vaccin\u00e9s', epi.filter(r => r.vaccine === 'Non').length, epi.length);
+      add('\u00c9pid\u00e9mie', 'Statut vaccinal inconnu', epi.filter(r => r.vaccine !== 'Oui' && r.vaccine !== 'Non').length, epi.length);
+      add('\u00c9pid\u00e9mie', 'Carnet de sant\u00e9 : oui', epi.filter(r => r.carnetSante === 'Oui').length, epi.length);
+      add('\u00c9pid\u00e9mie', 'Carnet de sant\u00e9 : non', epi.filter(r => r.carnetSante === 'Non').length, epi.length);
+      add('\u00c9pid\u00e9mie', 'Carnet de sant\u00e9 : ne sait pas', epi.filter(r => r.carnetSante === 'Ne sait pas').length, epi.length);
+      if (oldKids) add('\u00c9pid\u00e9mie', 'Anciennes fiches enfant (rougeole)', oldKids, 0);
+    }
+
+    // Par zone
+    const zone = new Map();
+    rows.forEach(r => {
+      const g = synGeo(r), k = g.province + '|' + g.ville;
+      if (!zone.has(k)) zone.set(k, { p: g.province, v: g.ville, s: 0, f: 0, e: 0, ppl: 0 });
+      const z = zone.get(k), gr = synExportGroup(r);
+      if (gr === 'signalements') z.s++; else if (gr === 'famille') z.f++; else z.e++;
+      z.ppl += synPeople(r);
+    });
+    const zrows = Array.from(zone.values())
+      .sort((a, b) => a.p.localeCompare(b.p, 'fr') || (b.s + b.f + b.e) - (a.s + a.f + a.e))
+      .map(z => [z.p, z.v, z.s, z.f, z.e, z.s + z.f + z.e, z.ppl]);
+    const tot = zrows.reduce((acc, r) => acc.map((x, i) => i < 2 ? '' : x + r[i]), ['', '', 0, 0, 0, 0, 0]);
+    tot[0] = 'TOTAL';
+    zrows.push(bold(tot));
+
+    // \u00c9volution dans le temps (par jour, ou par semaine au-del\u00e0 de 45 jours)
+    const evo = [];
+    const times = rows.map(r => new Date(r.timestamp).getTime()).filter(t => !isNaN(t));
+    let weekly = false;
+    if (times.length) {
+      const sod = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
+      const min = sod(Math.min.apply(null, times)), max = sod(Math.max.apply(null, times));
+      weekly = Math.round((max - min) / 86400000) > 45;
+      const startOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); if (weekly) x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+      const buckets = new Map();
+      for (let d = startOf(min); d.getTime() <= max.getTime(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (weekly ? 7 : 1))) {
+        buckets.set(d.getTime(), { d: d, s: 0, f: 0, e: 0 });
+      }
+      rows.forEach(r => {
+        const t = new Date(r.timestamp);
+        if (isNaN(t.getTime())) return;
+        const b = buckets.get(startOf(t).getTime());
+        if (!b) return;
+        const gr = synExportGroup(r);
+        if (gr === 'signalements') b.s++; else if (gr === 'famille') b.f++; else b.e++;
+      });
+      buckets.forEach(b => evo.push([(weekly ? 'Semaine du ' : '') + b.d.toLocaleDateString('fr-FR', weekly ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }), b.s, b.f, b.e, b.s + b.f + b.e]));
+    }
+    return [
+      { name: 'R\u00e9sum\u00e9', headers: ['Rubrique', 'Indicateur', 'Valeur', 'Part'], rows: res },
+      { name: 'Par zone', headers: ['Province', 'Ville', 'Signalements', 'Fiches famille', '\u00c9pid\u00e9mie', 'Total', 'Personnes concern\u00e9es'], rows: zrows },
+      { name: '\u00c9volution', headers: [weekly ? 'Semaine' : 'Jour', 'Signalements', 'Fiches famille', '\u00c9pid\u00e9mie', 'Total'], rows: evo }
+    ];
+  }
+
+  function synExportXlsx(range, types, opts) {
+    const o = opts || { resume: false, detail: true };
     const rows = synFiltered().filter(r => synInRange(r, range) && (!types || types.indexOf(synExportGroup(r)) !== -1));
     if (!rows.length) { synToast(range ? 'Aucune fiche sur cette p\u00e9riode.' : 'Aucune fiche \u00e0 exporter.'); return; }
     const num = (x) => { if (x === null || x === undefined || x === '') return ''; const v = Number(x); return isNaN(v) ? '' : v; };
@@ -4559,7 +4668,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         sigs.push([loc[0], loc[1], loc[2], r.ref || '', synDate(r, true), r.volunteer || '', r.brigade || '', r.eventType || '', r.description || '', num(r.affected), r.location || '', (r.needs || []).join(', '), synLevelInfo(r).text, synCaseState(r).text, lat, lng]);
       }
     }))));
-    const blob = xlsxBlob([
+    const detailSheets = [
       { name: 'Fiches famille', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Type de sinistre', 'Famille vuln\u00e9rable', 'Chef de famille', '\u00c2ge', 'T\u00e9l\u00e9phone', 'Nationalit\u00e9', 'Situation professionnelle', 'Situation matrimoniale', 'Handicap', 'Taille du m\u00e9nage', 'Repas par jour']
         .concat(AGE1_LABELS.map(l => 'Enfants ' + l), AGE2_LABELS.map(l => 'Enfants ' + l), ['Pr\u00e9-primaire', 'Primaire', 'Secondaire', 'Sup\u00e9rieur', 'Personnes vuln\u00e9rables', 'Enfants sans acte de naissance', 'Femmes en \u00e2ge de procr\u00e9er', 'Type de maison', 'Statut de l\u2019occupant', 'Objet perdu', 'Type d\u2019objet perdu', 'Propri\u00e9taire de l\u2019objet', 'Description de l\u2019objet perdu', 'Retour sur la situation', 'Suggestions', 'Latitude', 'Longitude', 'Pi\u00e8ces jointes']), rows: fiches },
       { name: 'Objets perdus', headers: ['Province', 'Ville', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Chef de famille', 'T\u00e9l\u00e9phone', 'Type d\u2019objet', 'Propri\u00e9taire', 'Description'], rows: objets },
@@ -4567,11 +4676,12 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       { name: 'Rougeole - Enfants', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date d\u2019enregistrement', 'Nom et pr\u00e9nom de l\u2019enfant', 'Sexe', 'Date de naissance', 'Lieu de naissance', '\u00c2ge (mois)', 'Cible 0\u201359 mois', 'Parent ou tuteur', 'T\u00e9l\u00e9phone du parent', 'Vaccin\u00e9', 'Date de vaccination', 'Doses re\u00e7ues', 'Carnet pr\u00e9sent\u00e9', 'Confirmation', 'Raison de non-vaccination', '\u00c0 orienter', 'Point de rep\u00e8re', 'Habitation', 'Latitude', 'Longitude', 'Consentement'], rows: rou },
       { name: 'Rougeole - Cas suspects', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date de signalement', 'Volontaire', 'Patient', 'Sexe', 'Date de naissance', '\u00c2ge', 'Parent ou tuteur', 'T\u00e9l\u00e9phone', 'R\u00e9sidence', 'D\u00e9but des sympt\u00f4mes', 'Signes', 'Vaccin\u00e9', 'Doses', 'Statut du suivi sanitaire', 'Structure de r\u00e9f\u00e9rence', 'Date de r\u00e9f\u00e9rencement', 'Date de consultation', '\u00c9valuation sanitaire', 'Statut de l\u2019alerte', 'Observations du volontaire', 'Latitude', 'Longitude'], rows: sus },
       { name: 'Signalements', headers: ['Province', 'Ville', 'Quartier', 'R\u00e9f\u00e9rence', 'Date', 'Volontaire', 'Brigade / Zone', 'Type d\u2019\u00e9v\u00e9nement', 'Description', 'Personnes affect\u00e9es', 'Localisation', 'Besoins', 'Niveau d\u2019urgence', 'Statut', 'Latitude', 'Longitude'], rows: sigs }
-    ].filter(sh => (!types || types.indexOf(SHEET_GROUP[sh.name]) !== -1) && (!/^Rougeole/.test(sh.name) || sh.rows.length)));
+    ].filter(sh => (!types || types.indexOf(SHEET_GROUP[sh.name]) !== -1) && (!/^Rougeole/.test(sh.name) || sh.rows.length));
+    const blob = xlsxBlob((o.resume ? synBuildReport(rows, range, types) : []).concat(o.detail ? detailSheets : []));
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'carnet-terrain_' + synExportTag(types, 'fiches') + '_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.xlsx';
+    a.download = 'carnet-terrain_' + (o.detail ? synExportTag(types, 'fiches') : 'rapport-' + synExportTag(types, 'global')) + '_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.xlsx';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
