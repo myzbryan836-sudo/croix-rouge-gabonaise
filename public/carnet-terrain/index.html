@@ -1167,6 +1167,8 @@ input:focus, select:focus, textarea:focus {
 .rg-switch-btn.active{background:#c8102e;border-color:#c8102e;color:#fff}
 .ep-checks{display:flex;flex-direction:column;gap:8px}
 .ep-check{display:flex;gap:10px;align-items:center;font-size:14px}
+.syn-epi-title{font-size:16px;font-weight:800;margin:4px 0 10px;color:#c8102e}
+.syn-epi .syn-bar-row{grid-template-columns:150px 1fr 36px}
 @media (max-width:480px){.tab{padding:10px 4px;font-size:11px;letter-spacing:0}}
 </style>
 </head>
@@ -3641,6 +3643,27 @@ window.adminAuthReady = AdminAuth.init().then(() => {
   function synPeople(r) { return Number(synIsRetour(r) ? (r.ficheType === 'rougeole_enfant' ? 1 : r.tailleMenage) : r.affected) || 0; }
   function synEventType(r) { return synIsRetour(r) ? (r.ficheType === 'rougeole_enfant' ? 'Rougeole \u2013 enfant' : (r.sinistre || 'Fiche famille')) : (r.eventType || 'Autre'); }
 
+  // --- Tableau de bord \u00e9pid\u00e9mie : aides communes ---
+  const SUIVI_ORDER = ['Nouveau signalement', '\u00c0 orienter', 'R\u00e9f\u00e9r\u00e9', 'En cours de v\u00e9rification', 'Confirm\u00e9', 'Non confirm\u00e9'];
+  function synIsEpi(r) { return !!r && (r.ficheType === 'epidemie' || r.ficheType === 'rougeole_suspect'); }
+  function synSuivi(r) { const v = String(r.suiviSanitaire || '').trim(); return SUIVI_ORDER.indexOf(v) !== -1 ? v : 'Nouveau signalement'; }
+  function synEpiType(r) {
+    if (r.ficheType === 'rougeole_suspect') return 'Rougeole';
+    const t = r.typeEpidemie || '';
+    if (t === 'Autre \u00e9pid\u00e9mie') return 'Autre : ' + (r.typeEpidemiePrecision || 'non pr\u00e9cis\u00e9e');
+    return t || 'Non pr\u00e9cis\u00e9';
+  }
+  function synEpiTranche(r) {
+    if (r.trancheAge) return r.horsTranche === 'Oui' ? 'Moins de 6 mois' : r.trancheAge;
+    let mois = null;
+    if (r.ageMois !== undefined && r.ageMois !== null && r.ageMois !== '' && !isNaN(Number(r.ageMois))) mois = Number(r.ageMois);
+    else if (r.dateNaissance) { const a = rgAge(r.dateNaissance); if (a && !a.futur) mois = a.mois; }
+    else if (r.ageEstime !== undefined && r.ageEstime !== null && r.ageEstime !== '' && !isNaN(Number(r.ageEstime))) mois = Number(r.ageEstime) * 12;
+    if (mois === null) return 'Non pr\u00e9cis\u00e9e';
+    if (mois < 6) return 'Moins de 6 mois';
+    return mois < 60 ? 'Enfant de 6 \u00e0 59 mois' : '60 mois et plus';
+  }
+
   const SYN_KPI = {
     all: () => true,
     sig: (r) => !synIsRetour(r),
@@ -3649,9 +3672,13 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     prog: (r) => synIsProg(r),
     urgent: (r) => synIsUrgent(r),
     vuln: (r) => synIsVuln(r),
-    people: (r) => synPeople(r) > 0
+    people: (r) => synPeople(r) > 0,
+    epi: (r) => synIsEpi(r),
+    epiori: (r) => synIsEpi(r) && ['Nouveau signalement', '\u00c0 orienter'].indexOf(synSuivi(r)) !== -1,
+    epiref: (r) => synIsEpi(r) && ['R\u00e9f\u00e9r\u00e9', 'En cours de v\u00e9rification'].indexOf(synSuivi(r)) !== -1,
+    epiconf: (r) => synIsEpi(r) && synSuivi(r) === 'Confirm\u00e9'
   };
-  const SYN_KPI_LABEL = { all: 'Tous les cas', sig: 'Signalements', ret: 'Fiches famille', done: 'Cas r\u00e9solus', prog: 'Cas en cours', urgent: 'Cas urgents', vuln: 'Familles vuln\u00e9rables', people: 'Cas avec personnes concern\u00e9es' };
+  const SYN_KPI_LABEL = { all: 'Tous les cas', sig: 'Signalements', ret: 'Fiches famille', done: 'Cas r\u00e9solus', prog: 'Cas en cours', urgent: 'Cas urgents', vuln: 'Familles vuln\u00e9rables', people: 'Cas avec personnes concern\u00e9es', epi: 'Cas suspects d\u2019\u00e9pid\u00e9mie', epiori: 'Cas \u00e0 orienter', epiref: 'Cas orient\u00e9s / en v\u00e9rification', epiconf: 'Cas confirm\u00e9s' };
 
   function synCaseState(r) {
     if (synIsRetour(r)) return { key: 'ret', text: 'Enregistr\u00e9e', cls: '', color: '#2563eb' };
@@ -3899,6 +3926,60 @@ window.adminAuthReady = AdminAuth.init().then(() => {
 
   function synSet(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 
+  function synBarsHtml(items) {
+    if (!items.length) return '<div class="syn-empty">Aucune donn\u00e9e.</div>';
+    const max = Math.max(1, ...items.map(x => x.n));
+    const colors = ['#e11d2e', '#2563eb', '#f59e0b', '#16a34a', '#7c3aed', '#0891b2', '#9ca3af'];
+    return items.map((x, i) => '<div class="syn-bar-row"><div class="syn-bar-label" title="' + synEsc(x.name) + '">' + synEsc(x.name) + '</div>' +
+      '<div class="syn-bar-track"><i style="width:' + (x.n / max * 100) + '%;background:' + colors[i % colors.length] + '"></i></div>' +
+      '<div class="syn-bar-val">' + x.n + '</div></div>').join('');
+  }
+  function synCountBy(rows, keyFn) {
+    const m = new Map();
+    rows.forEach(r => { const k = keyFn(r); m.set(k, (m.get(k) || 0) + 1); });
+    return Array.from(m, ([name, n]) => ({ name: name, n: n })).sort((a, b) => b.n - a.n);
+  }
+  function synEpiSection(base) {
+    if (!SYN.data.some(synIsEpi)) return '';
+    const epi = base.filter(synIsEpi);
+    const n = epi.length;
+    const nOri = epi.filter(SYN_KPI.epiori).length;
+    const nRef = epi.filter(SYN_KPI.epiref).length;
+    const nConf = epi.filter(SYN_KPI.epiconf).length;
+    const nNon = epi.filter(r => synSuivi(r) === 'Non confirm\u00e9').length;
+    const oldKids = base.filter(r => r.ficheType === 'rougeole_enfant').length;
+    const card = (title, inner) => '<div class="syn-card"><h3>' + title + '</h3>' + inner + '</div>';
+    const tiles = '<div class="syn-kpis" style="margin-bottom:12px">' +
+      synTile('epi', 'Cas suspects d\u2019\u00e9pid\u00e9mie', n, 'red', 'alert', '') +
+      synTile('epiori', '\u00c0 orienter', nOri, 'amber', 'clock', synPct(nOri, n)) +
+      synTile('epiref', 'Orient\u00e9s / en v\u00e9rification', nRef, 'blue', 'list', synPct(nRef, n)) +
+      synTile('epiconf', 'Confirm\u00e9s', nConf, 'green', 'check', 'Non confirm\u00e9s : ' + nNon) + '</div>';
+    const statut = SUIVI_ORDER.map(s2 => ({ name: s2, n: epi.filter(r => synSuivi(r) === s2).length }));
+    const cnt = (f) => epi.filter(f).length;
+    const vacc = [
+      { name: 'Vaccin\u00e9s', n: cnt(r => r.vaccine === 'Oui') },
+      { name: 'Non vaccin\u00e9s', n: cnt(r => r.vaccine === 'Non') },
+      { name: 'Statut inconnu', n: cnt(r => r.vaccine !== 'Oui' && r.vaccine !== 'Non') }
+    ];
+    const carnet = [
+      { name: 'Carnet : oui', n: cnt(r => r.carnetSante === 'Oui') },
+      { name: 'Carnet : non', n: cnt(r => r.carnetSante === 'Non') },
+      { name: 'Carnet : ne sait pas', n: cnt(r => r.carnetSante === 'Ne sait pas') },
+      { name: 'Non renseign\u00e9', n: cnt(r => !r.carnetSante) }
+    ].filter(x => x.n > 0);
+    const body = n
+      ? '<div class="syn-charts">' +
+          card('Par type d\u2019\u00e9pid\u00e9mie', synBarsHtml(synCountBy(epi, synEpiType))) +
+          card('Par tranche d\u2019\u00e2ge', synBarsHtml(synCountBy(epi, synEpiTranche))) +
+          card('Par statut du suivi sanitaire', synBarsHtml(statut)) +
+          card('Par province', synBarsHtml(synCountBy(epi, r => synGeo(r).province))) +
+          card('Vaccination et carnet de sant\u00e9', synBarsHtml(vacc) + '<div style="height:6px"></div>' + synBarsHtml(carnet)) +
+        '</div>'
+      : '<div class="syn-empty">Aucun cas suspect pour ces crit\u00e8res.</div>';
+    return '<div class="syn-epi" style="margin-bottom:14px"><h3 class="syn-epi-title">Surveillance \u00e9pid\u00e9mie</h3>' + tiles + body +
+      (oldKids ? '<p class="syn-hint">' + oldKids + ' ancienne(s) fiche(s) enfant rougeole (ancien format) restent consultables dans le tableau ci-dessous.</p>' : '') + '</div>';
+  }
+
   function synRender() {
     if (!document.getElementById('synBody')) return;
     SYN.cases = [];
@@ -3920,6 +4001,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       synTile('vuln', 'Familles vuln\u00e9rables', count(SYN_KPI.vuln), 'amber', 'heart', '') +
       synTile('people', 'Personnes concern\u00e9es', base.reduce((s, r) => s + synPeople(r), 0), '', 'users', ''));
 
+    synSet('synEpi', synEpiSection(base));
     synSet('synActive', SYN.kpi !== 'all'
       ? '<div class="syn-activebar">Filtre actif : <b>' + SYN_KPI_LABEL[SYN.kpi] + '</b> \u00b7 ' + rows.length + ' cas <button type="button" class="syn-link" data-clear="1">Effacer le filtre</button></div>'
       : '');
@@ -4666,6 +4748,7 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
           '<div id="synBody">' +
             '<div id="synKpis" class="syn-kpis"></div>' +
             '<div id="synActive"></div>' +
+            '<div id="synEpi"></div>' +
             '<div class="syn-row2" id="synSecMap">' +
               '<div class="syn-card syn-mapcard">' +
                 '<div class="syn-maphead"><h3>' + synIcon('pin') + 'Cartographie GPS</h3><span class="syn-hint" id="synMapCount"></span>' +
