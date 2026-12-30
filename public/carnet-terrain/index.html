@@ -1165,6 +1165,8 @@ input:focus, select:focus, textarea:focus {
 .rg-switch{display:flex;gap:8px;margin:0 0 14px}
 .rg-switch-btn{flex:1;border:1.5px solid #d5dbe3;background:#fff;color:#1c2430;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;cursor:pointer}
 .rg-switch-btn.active{background:#c8102e;border-color:#c8102e;color:#fff}
+.ep-checks{display:flex;flex-direction:column;gap:8px}
+.ep-check{display:flex;gap:10px;align-items:center;font-size:14px}
 @media (max-width:480px){.tab{padding:10px 4px;font-size:11px;letter-spacing:0}}
 </style>
 </head>
@@ -1263,7 +1265,7 @@ input:focus, select:focus, textarea:focus {
   <div class="tabs">
     <div class="tab active" data-tab="form">Signaler</div>
     <div class="tab" data-tab="retour">Fiche famille</div>
-    <div class="tab" data-tab="rougeole">Rougeole</div>
+    <div class="tab" data-tab="epidemie">Épidémie</div>
     <div class="tab" data-tab="dashboard" id="dashboardTab" style="display:none;">Suivi <span class="tab-badge" id="countBadge">0</span></div>
   </div>
 
@@ -1667,55 +1669,80 @@ input:focus, select:focus, textarea:focus {
     <div class="retour-history" id="retourHistory"></div>
   </div>
 
-  <div class="panel" id="rougeolePanel" style="display:none;">
-    <div class="share-note">Surveillance communautaire de la rougeole : recensement des enfants de 0 à 59 mois et suivi de leur vaccination. Ne posez pas de diagnostic : en cas de doute, orientez la famille vers un centre de santé.</div>
+  <div class="panel" id="epidemiePanel" style="display:none;">
+    <div class="share-note" style="background:#fdecec;color:#8a1020;"><b>Fiche épidémie.</b> Tous les cas enregistrés ici sont des <b>cas suspects</b>. Ne posez pas de diagnostic : signalez la personne qui présente des signes évocateurs, prévenez sans attendre votre responsable et orientez-la vers le centre de santé le plus proche.</div>
 
     <div class="rg-switch">
-      <button type="button" class="rg-switch-btn active" data-rg="enfant">Enfant 0–59 mois</button>
-      <button type="button" class="rg-switch-btn" data-rg="suspect">Cas suspect</button>
+      <button type="button" class="rg-switch-btn active" data-age="enfant">Enfant de 6 à 59 mois</button>
+      <button type="button" class="rg-switch-btn" data-age="adulte">60 mois et plus</button>
     </div>
 
-    <div id="rgEnfantWrap">
-    <form id="rougeoleForm">
-      <h3 class="rg-title">Identification de l'enfant</h3>
+    <form id="epidemieForm">
+      <h3 class="rg-title">Épidémie</h3>
       <div class="field">
-        <label for="m_nom">Nom et prénom de l'enfant <span class="req">*</span></label>
-        <input type="text" id="m_nom" required>
+        <label for="ep_type">Type d'épidémie <span class="req">*</span></label>
+        <select id="ep_type" required>
+          <option value="">Veuillez sélectionner</option>
+            <option>Rougeole</option>
+            <option>Choléra</option>
+            <option>Poliomyélite</option>
+            <option>Méningite</option>
+            <option>Fièvre jaune</option>
+            <option>Dengue</option>
+            <option>Mpox (variole simienne)</option>
+            <option>COVID-19</option>
+            <option>Autre épidémie</option>
+        </select>
+      </div>
+      <div class="field" id="ep_typeAutreWrap" style="display:none;">
+        <label for="ep_typeAutre">Précisez le type d'épidémie <span class="req">*</span></label>
+        <input type="text" id="ep_typeAutre">
+      </div>
+
+      <h3 class="rg-title">Personne concernée</h3>
+      <div class="field">
+        <label for="ep_vol">Nom du volontaire <span class="req">*</span></label>
+        <input type="text" id="ep_vol" required>
+      </div>
+      <div class="field">
+        <label for="ep_nom">Nom et prénom de la personne <span class="req">*</span></label>
+        <input type="text" id="ep_nom" required>
       </div>
       <div class="row2">
         <div class="field">
-          <label for="m_sexe">Sexe <span class="req">*</span></label>
-          <select id="m_sexe" required>
+          <label for="ep_sexe">Sexe <span class="req">*</span></label>
+          <select id="ep_sexe" required>
             <option value="">Veuillez sélectionner</option>
-            <option>Garçon</option>
-            <option>Fille</option>
+            <option>Garçon / homme</option>
+            <option>Fille / femme</option>
           </select>
         </div>
         <div class="field">
-          <label for="m_dob">Date de naissance <span class="req">*</span></label>
-          <input type="date" id="m_dob" required>
+          <label for="ep_dob">Date de naissance</label>
+          <input type="date" id="ep_dob">
         </div>
-      </div>
-      <p class="hint" id="m_ageInfo" style="margin:-4px 0 12px;">Renseignez la date de naissance : l'âge est calculé automatiquement.</p>
-      <div class="field">
-        <label for="m_lieuNaissance">Lieu de naissance</label>
-        <input type="text" id="m_lieuNaissance">
       </div>
       <div class="row2">
         <div class="field">
-          <label for="m_parent">Nom et prénom du parent ou tuteur <span class="req">*</span></label>
-          <input type="text" id="m_parent" required>
+          <label for="ep_ageEst" id="ep_ageEstLabel">Ou âge estimé (en mois)</label>
+          <input type="number" id="ep_ageEst" min="0" max="59" step="1" inputmode="numeric">
         </div>
         <div class="field">
-          <label for="m_tel">Téléphone du parent</label>
-          <input type="text" id="m_tel" inputmode="tel">
+          <label for="ep_tel">Téléphone de la personne ou du parent</label>
+          <input type="text" id="ep_tel" inputmode="tel">
         </div>
+      </div>
+      <p class="hint" id="ep_ageInfo" style="margin:-4px 0 12px;">Renseignez la date de naissance, ou l'âge estimé si elle est inconnue.</p>
+      <div class="field">
+        <label for="ep_parent">Parent ou tuteur (obligatoire pour un mineur)</label>
+        <input type="text" id="ep_parent">
       </div>
 
+      <h3 class="rg-title">Résidence</h3>
       <div class="row2">
         <div class="field">
-          <label for="m_province">Province</label>
-          <select id="m_province">
+          <label for="ep_province">Province</label>
+          <select id="ep_province">
             <option value="">Veuillez sélectionner</option>
             <option>Estuaire</option>
             <option>Haut-Ogooué</option>
@@ -1729,286 +1756,164 @@ input:focus, select:focus, textarea:focus {
           </select>
         </div>
         <div class="field">
-          <label for="m_villeSel">Ville <span class="req">*</span></label>
-          <select id="m_villeSel" class="combo-select" required>
+          <label for="ep_villeSel">Ville <span class="req">*</span></label>
+          <select id="ep_villeSel" class="combo-select" required>
             <option value="">Veuillez d'abord choisir une province</option>
           </select>
-          <input type="text" id="m_villeAutre" class="combo-autre" style="display:none" placeholder="Préciser la ville / localité">
-          <input type="hidden" id="m_ville">
+          <input type="text" id="ep_villeAutre" class="combo-autre" style="display:none" placeholder="Préciser la ville / localité">
+          <input type="hidden" id="ep_ville">
         </div>
       </div>
       <div class="row2">
         <div class="field">
-          <label for="m_arrondissementSel">Arrondissement / commune</label>
-          <select id="m_arrondissementSel" class="combo-select">
+          <label for="ep_arrondissementSel">Arrondissement / commune</label>
+          <select id="ep_arrondissementSel" class="combo-select">
             <option value="">Sans objet</option>
           </select>
-          <input type="text" id="m_arrondissementAutre" class="combo-autre" style="display:none" placeholder="Préciser l'arrondissement">
-          <input type="hidden" id="m_arrondissement">
+          <input type="text" id="ep_arrondissementAutre" class="combo-autre" style="display:none" placeholder="Préciser l'arrondissement">
+          <input type="hidden" id="ep_arrondissement">
         </div>
         <div class="field">
-          <label for="m_quartierSel">Quartier / village / secteur</label>
-          <select id="m_quartierSel" class="combo-select">
+          <label for="ep_quartierSel">Quartier / village / secteur</label>
+          <select id="ep_quartierSel" class="combo-select">
             <option value="">Veuillez sélectionner</option>
           </select>
-          <input type="text" id="m_quartierAutre" class="combo-autre" style="display:none" placeholder="Préciser le quartier / village">
-          <input type="hidden" id="m_quartier">
+          <input type="text" id="ep_quartierAutre" class="combo-autre" style="display:none" placeholder="Préciser le quartier / village">
+          <input type="hidden" id="ep_quartier">
+        </div>
+      </div>
+      <div class="field">
+        <label for="ep_residence">Lieu de résidence / point de repère</label>
+        <input type="text" id="ep_residence">
+      </div>
+      <div class="field">
+        <label>Position GPS du domicile</label>
+        <div class="geo-row">
+          <button type="button" class="geo-btn" id="ep_geoBtn">Capter la position du domicile</button>
+          <span class="geo-status" id="ep_geoStatus">Non capturée</span>
+        </div>
+        <p class="hint">Fonctionne sans Internet : la position est enregistrée avec la fiche, puis synchronisée.</p>
+      </div>
+
+      <h3 class="rg-title">Signes observés</h3>
+      <div class="field">
+        <label for="ep_debut">Date d'apparition des premiers symptômes <span class="req">*</span></label>
+        <input type="date" id="ep_debut" required>
+      </div>
+      <div class="field">
+        <label>Signes présents (au moins un) <span class="req">*</span></label>
+        <div class="ep-checks">
+            <label class="ep-check"><input type="checkbox" class="ep_sign" value="Fièvre"> Fièvre</label>
+            <label class="ep-check"><input type="checkbox" class="ep_sign" value="Éruption cutanée"> Éruption cutanée ou boutons sur le corps</label>
+            <label class="ep-check"><input type="checkbox" class="ep_sign" value="Toux"> Toux</label>
+            <label class="ep-check"><input type="checkbox" class="ep_sign" value="Écoulement nasal"> Écoulement nasal</label>
+            <label class="ep-check"><input type="checkbox" class="ep_sign" value="Yeux rouges"> Yeux rouges ou conjonctivite</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ep_autresSignes">Autres signes (facultatif)</label>
+        <input type="text" id="ep_autresSignes" placeholder="Diarrhée, vomissements, raideur de la nuque...">
+      </div>
+
+      <h3 class="rg-title">Habitudes quotidiennes</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="ep_repas">Combien de repas la personne concernée prend-elle par jour ? <span class="req">*</span></label>
+          <select id="ep_repas" required>
+            <option value="">Veuillez sélectionner</option>
+            <option>0 repas</option>
+            <option>1 repas</option>
+            <option>2 repas</option>
+            <option>3 repas</option>
+            <option>4 repas</option>
+            <option>5 repas</option>
+            <option>6 repas</option>
+            <option>Plus de 6 repas</option>
+            <option>Ne sait pas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ep_bains">Combien de bains la personne concernée prend-elle par jour ? <span class="req">*</span></label>
+          <select id="ep_bains" required>
+            <option value="">Veuillez sélectionner</option>
+            <option>0 bain</option>
+            <option>1 bain</option>
+            <option>2 bains</option>
+            <option>3 bains</option>
+            <option>4 bains</option>
+            <option>5 bains</option>
+            <option>Plus de 5 bains</option>
+            <option>Ne sait pas</option>
+          </select>
         </div>
       </div>
 
-      <h3 class="rg-title">Vaccination contre la rougeole</h3>
+      <div id="ep_gardeWrap">
+        <h3 class="rg-title">Garde de l'enfant</h3>
+        <div class="field">
+          <label>Qui s'occupe habituellement de l'enfant ? (plusieurs choix possibles)</label>
+          <div class="ep-checks">
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Père"> Père</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Mère"> Mère</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Les deux parents"> Les deux parents</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Grand-père"> Grand-père</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Grand-mère"> Grand-mère</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Frère ou sœur"> Frère ou sœur</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Nounou"> Nounou</label>
+            <label class="ep-check"><input type="checkbox" class="ep_garde" value="Autre"> Autre</label>
+          </div>
+          <input type="text" id="ep_gardeAutre" style="display:none;margin-top:8px;" placeholder="Préciser qui s'occupe de l'enfant">
+        </div>
+      </div>
+
+      <h3 class="rg-title">Santé et vaccination</h3>
       <div class="field">
-        <label for="m_vac">L'enfant a-t-il été vacciné contre la rougeole ? <span class="req">*</span></label>
-        <select id="m_vac" required>
+        <label for="ep_carnet">La personne concernée possède-t-elle un carnet de santé ? <span class="req">*</span></label>
+        <select id="ep_carnet" required>
           <option value="">Veuillez sélectionner</option>
           <option>Oui</option>
           <option>Non</option>
           <option>Ne sait pas</option>
         </select>
       </div>
-      <div id="m_vacOui" style="display:none;">
-        <div class="row2">
-          <div class="field">
-            <label for="m_vacDate">Date de vaccination</label>
-            <input type="date" id="m_vacDate">
-          </div>
-          <div class="field">
-            <label for="m_doses">Nombre de doses reçues</label>
-            <select id="m_doses">
-              <option value="">Veuillez sélectionner</option>
-              <option>1</option>
-              <option>2</option>
-              <option>Ne sait pas</option>
-            </select>
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="m_carnet">Carnet de vaccination présenté</label>
-            <select id="m_carnet">
-              <option value="">Veuillez sélectionner</option>
-              <option>Oui</option>
-              <option>Non</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="m_confirm">Vaccination confirmée par</label>
-            <select id="m_confirm">
-              <option value="">Veuillez sélectionner</option>
-              <option>Le carnet de vaccination</option>
-              <option>Déclaration du parent</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div id="m_vacNon" style="display:none;">
+      <div class="row2">
         <div class="field">
-          <label for="m_raison">Raison de la non-vaccination</label>
-          <select id="m_raison">
+          <label for="ep_vac">Vacciné(e) contre la maladie concernée ?</label>
+          <select id="ep_vac">
             <option value="">Veuillez sélectionner</option>
-            <option>Refus des parents</option>
-            <option>Manque d'information</option>
-            <option>Éloignement du centre de santé</option>
-            <option>Indisponibilité du vaccin</option>
-            <option>Enfant jamais présenté à la vaccination</option>
-            <option>Autre</option>
+            <option>Oui</option>
+            <option>Non</option>
+            <option>Ne sait pas</option>
           </select>
-          <input type="text" id="m_raisonAutre" style="display:none;margin-top:8px;" placeholder="Préciser la raison">
+        </div>
+        <div class="field" id="ep_dosesWrap" style="display:none;">
+          <label for="ep_doses">Nombre de doses reçues</label>
+          <select id="ep_doses">
+            <option value="">Veuillez sélectionner</option>
+            <option>1</option>
+            <option>2</option>
+            <option>Ne sait pas</option>
+          </select>
         </div>
       </div>
-      <div class="share-note" id="m_orient" style="display:none;background:#fdecec;color:#8a1020;">À orienter : invitez le parent à se rendre au centre de santé pour vérifier et mettre à jour la vaccination de l'enfant selon le calendrier national.</div>
-
-      <h3 class="rg-title">Localisation du ménage</h3>
       <div class="field">
-        <label for="m_repere">Point de repère à proximité</label>
-        <input type="text" id="m_repere">
-      </div>
-      <div class="field">
-        <label for="m_habitation">Adresse ou description de l'habitation</label>
-        <input type="text" id="m_habitation">
-      </div>
-      <div class="field">
-        <label>Position GPS de la maison</label>
-        <div class="geo-row">
-          <button type="button" class="geo-btn" id="m_geoBtn">Capter la position du ménage</button>
-          <span class="geo-status" id="m_geoStatus">Non capturée</span>
-        </div>
-        <p class="hint">Fonctionne sans Internet : la position est enregistrée avec la fiche, puis synchronisée.</p>
+        <label for="ep_obs">Observations du volontaire</label>
+        <textarea id="ep_obs" placeholder="Ce que vous avez constaté, personnes en contact, déplacements récents..."></textarea>
       </div>
 
       <h3 class="rg-title">Consentement</h3>
       <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin-bottom:14px;">
-        <input type="checkbox" id="m_consent" required style="margin-top:3px;flex:none;">
-        <span>Le parent ou tuteur a été informé et accepte l'enregistrement de ces informations (identité de l'enfant, vaccination, localisation du domicile). <span class="req">*</span></span>
+        <input type="checkbox" id="ep_consent" required style="margin-top:3px;flex:none;">
+        <span>La personne (ou son parent / tuteur) a été informée et accepte l'enregistrement de ces informations (identité, état de santé, localisation du domicile). <span class="req">*</span></span>
       </label>
-      <button type="submit" class="submit-btn" id="m_submitBtn">Enregistrer l'enfant</button>
+      <button type="submit" class="submit-btn" id="ep_submitBtn">Signaler le cas suspect</button>
     </form>
 
-    <div class="stamp-overlay" id="m_stampOverlay">
-      <div class="stamp">Enfant enregistré<span class="ref" id="m_stampRef">#0000</span></div>
-      <p class="stamp-note" id="m_stampNote">Fiche enfant transmise.</p>
-      <button class="new-report-btn" id="m_newBtn">Nouvel enfant</button>
+    <div class="stamp-overlay" id="ep_stampOverlay">
+      <div class="stamp">Cas suspect signalé<span class="ref" id="ep_stampRef">#0000</span></div>
+      <p class="stamp-note">Alerte transmise. Prévenez maintenant votre responsable et orientez la personne vers le centre de santé le plus proche.</p>
+      <button class="new-report-btn" id="ep_newBtn">Nouveau cas suspect</button>
     </div>
-
-    <div class="retour-history" id="rougeoleHistory"></div>
-    </div>
-
-    <div id="rgSuspectWrap" style="display:none;">
-      <div class="share-note" style="background:#fdecec;color:#8a1020;"><b>Cas suspect de rougeole, tous âges.</b> Ne posez pas de diagnostic : signalez la personne qui présente des signes évocateurs. Prévenez sans attendre votre responsable et orientez la personne vers le centre de santé le plus proche.</div>
-
-      <form id="suspectForm">
-        <h3 class="rg-title">Patient</h3>
-        <div class="field">
-          <label for="m2_vol">Nom du volontaire <span class="req">*</span></label>
-          <input type="text" id="m2_vol" required>
-        </div>
-        <div class="field">
-          <label for="m2_nom">Nom et prénom du patient <span class="req">*</span></label>
-          <input type="text" id="m2_nom" required>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="m2_sexe">Sexe <span class="req">*</span></label>
-            <select id="m2_sexe" required>
-              <option value="">Veuillez sélectionner</option>
-              <option>Garçon / homme</option>
-              <option>Fille / femme</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="m2_dob">Date de naissance</label>
-            <input type="date" id="m2_dob">
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="m2_ageEst">Ou âge estimé (en années)</label>
-            <input type="number" id="m2_ageEst" min="0" max="120" step="1" inputmode="numeric">
-          </div>
-          <div class="field">
-            <label for="m2_tel">Téléphone du patient ou du parent</label>
-            <input type="text" id="m2_tel" inputmode="tel">
-          </div>
-        </div>
-        <p class="hint" id="m2_ageInfo" style="margin:-4px 0 12px;">Renseignez la date de naissance, ou l'âge estimé si elle est inconnue.</p>
-        <div class="field">
-          <label for="m2_parent">Parent ou tuteur (obligatoire pour un mineur)</label>
-          <input type="text" id="m2_parent">
-        </div>
-
-        <h3 class="rg-title">Résidence</h3>
-        <div class="row2">
-          <div class="field">
-            <label for="m2_province">Province</label>
-            <select id="m2_province">
-              <option value="">Veuillez sélectionner</option>
-            <option>Estuaire</option>
-            <option>Haut-Ogooué</option>
-            <option>Moyen-Ogooué</option>
-            <option>Ngounié</option>
-            <option>Nyanga</option>
-            <option>Ogooué-Ivindo</option>
-            <option>Ogooué-Lolo</option>
-            <option>Ogooué-Maritime</option>
-            <option>Woleu-Ntem</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="m2_villeSel">Ville <span class="req">*</span></label>
-            <select id="m2_villeSel" class="combo-select" required>
-              <option value="">Veuillez d'abord choisir une province</option>
-            </select>
-            <input type="text" id="m2_villeAutre" class="combo-autre" style="display:none" placeholder="Préciser la ville / localité">
-            <input type="hidden" id="m2_ville">
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="m2_arrondissementSel">Arrondissement / commune</label>
-            <select id="m2_arrondissementSel" class="combo-select">
-              <option value="">Sans objet</option>
-            </select>
-            <input type="text" id="m2_arrondissementAutre" class="combo-autre" style="display:none" placeholder="Préciser l'arrondissement">
-            <input type="hidden" id="m2_arrondissement">
-          </div>
-          <div class="field">
-            <label for="m2_quartierSel">Quartier / village / secteur</label>
-            <select id="m2_quartierSel" class="combo-select">
-              <option value="">Veuillez sélectionner</option>
-            </select>
-            <input type="text" id="m2_quartierAutre" class="combo-autre" style="display:none" placeholder="Préciser le quartier / village">
-            <input type="hidden" id="m2_quartier">
-          </div>
-        </div>
-        <div class="field">
-          <label for="m2_residence">Lieu de résidence / point de repère</label>
-          <input type="text" id="m2_residence">
-        </div>
-        <div class="field">
-          <label>Position GPS du domicile</label>
-          <div class="geo-row">
-            <button type="button" class="geo-btn" id="m2_geoBtn">Capter la position du domicile</button>
-            <span class="geo-status" id="m2_geoStatus">Non capturée</span>
-          </div>
-        </div>
-
-        <h3 class="rg-title">Signes observés</h3>
-        <div class="field">
-          <label for="m2_debut">Date d'apparition des premiers symptômes <span class="req">*</span></label>
-          <input type="date" id="m2_debut" required>
-        </div>
-        <div class="field">
-          <label>Signes présents (au moins un) <span class="req">*</span></label>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;"><input type="checkbox" class="m2_sign" value="Fièvre"> Fièvre</label>
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;"><input type="checkbox" class="m2_sign" value="Éruption cutanée"> Éruption cutanée ou boutons sur le corps</label>
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;"><input type="checkbox" class="m2_sign" value="Toux"> Toux</label>
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;"><input type="checkbox" class="m2_sign" value="Écoulement nasal"> Écoulement nasal</label>
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;"><input type="checkbox" class="m2_sign" value="Yeux rouges"> Yeux rouges ou conjonctivite</label>
-          </div>
-        </div>
-
-        <h3 class="rg-title">Vaccination</h3>
-        <div class="row2">
-          <div class="field">
-            <label for="m2_vac">Vacciné contre la rougeole ?</label>
-            <select id="m2_vac">
-              <option value="">Veuillez sélectionner</option>
-              <option>Oui</option>
-              <option>Non</option>
-              <option>Ne sait pas</option>
-            </select>
-          </div>
-          <div class="field" id="m2_dosesWrap" style="display:none;">
-            <label for="m2_doses">Nombre de doses reçues</label>
-            <select id="m2_doses">
-              <option value="">Veuillez sélectionner</option>
-              <option>1</option>
-              <option>2</option>
-              <option>Ne sait pas</option>
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="m2_obs">Observations du volontaire</label>
-          <textarea id="m2_obs" placeholder="Ce que vous avez constaté, personnes en contact, déplacements récents..."></textarea>
-        </div>
-
-        <h3 class="rg-title">Consentement</h3>
-        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin-bottom:14px;">
-          <input type="checkbox" id="m2_consent" required style="margin-top:3px;flex:none;">
-          <span>La personne (ou son parent / tuteur) a été informée et accepte l'enregistrement de ces informations (identité, état de santé, localisation du domicile). <span class="req">*</span></span>
-        </label>
-        <button type="submit" class="submit-btn" id="m2_submitBtn">Signaler le cas suspect</button>
-      </form>
-
-      <div class="stamp-overlay" id="m2_stampOverlay">
-        <div class="stamp">Cas suspect signalé<span class="ref" id="m2_stampRef">#0000</span></div>
-        <p class="stamp-note">Alerte transmise. Prévenez maintenant votre responsable et orientez la personne vers le centre de santé le plus proche.</p>
-        <button class="new-report-btn" id="m2_newBtn">Nouveau cas suspect</button>
-      </div>
-    </div>
-
   </div>
 
   <div class="panel" id="dashboardPanel" style="display:none;">
@@ -2217,6 +2122,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   const villeSelEl = document.getElementById('m2_villeSel');
+  if (villeSelEl && arrCombo) {
+    villeSelEl.addEventListener('change', () => {
+      const ville = villeSelEl.value;
+      const arrondissements = GABON_ARRONDISSEMENTS[ville] || [];
+      const quartiers = GABON_QUARTIERS[ville] || [];
+      arrCombo.setOptions(arrondissements, arrondissements.length ? 'Veuillez sélectionner' : 'Sans objet');
+      quartierCombo.setOptions(quartiers, 'Veuillez sélectionner');
+    });
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Fiche épidémie : même cascade géographique que la fiche famille
+  const villeCombo = setupCombo('ep_ville', [], "Veuillez d'abord choisir une province");
+  const arrCombo = setupCombo('ep_arrondissement', [], 'Sans objet');
+  const quartierCombo = setupCombo('ep_quartier', [], 'Veuillez sélectionner');
+  const provinceSel = document.getElementById('ep_province');
+  if (provinceSel && villeCombo) {
+    provinceSel.addEventListener('change', () => {
+      const villes = GABON_VILLES[provinceSel.value] || [];
+      villeCombo.setOptions(villes, villes.length ? 'Veuillez sélectionner' : "Veuillez d'abord choisir une province");
+      arrCombo.setOptions([], 'Sans objet');
+      quartierCombo.setOptions([], 'Veuillez sélectionner');
+    });
+  }
+  const villeSelEl = document.getElementById('ep_villeSel');
   if (villeSelEl && arrCombo) {
     villeSelEl.addEventListener('change', () => {
       const ville = villeSelEl.value;
@@ -2573,8 +2504,8 @@ window.adminAuthReady = AdminAuth.init().then(() => {
   const formPanel = document.getElementById('formPanel');
   const retourPanel = document.getElementById('retourPanel');
   const dashboardPanel = document.getElementById('dashboardPanel');
-  const rougeolePanel = document.getElementById('rougeolePanel');
-  const panelsByTab = { form: formPanel, retour: retourPanel, rougeole: rougeolePanel, dashboard: dashboardPanel };
+  const epidemiePanel = document.getElementById('epidemiePanel');
+  const panelsByTab = { form: formPanel, retour: retourPanel, epidemie: epidemiePanel, dashboard: dashboardPanel };
 
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(x => x.classList.remove('active'));
@@ -2584,7 +2515,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     });
     if (t.dataset.tab === 'dashboard') loadDashboard();
     if (t.dataset.tab === 'retour') loadRetourHistory();
-    if (t.dataset.tab === 'rougeole') loadRougeoleHistory();
+    if (t.dataset.tab === 'epidemie') { const v = document.getElementById('ep_vol'); const src = document.getElementById('volunteer'); if (v && !v.value && src && src.value) v.value = src.value; }
     if (t.dataset.tab === 'form') loadMyReports();
   }));
 
@@ -2907,7 +2838,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     if (delBtn) {
       delBtn.style.display = 'none';
       injectRecordToolbar(report);
-      if (report.ficheType === 'rougeole_suspect') appendSuspectCard(report);
+      if (report.ficheType === 'rougeole_suspect' || report.ficheType === 'epidemie') appendSuspectCard(report);
       delBtn.disabled = false;
       delBtn.textContent = 'Supprimer';
       delBtn.onclick = async () => {
@@ -3183,7 +3114,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
         femmesEnAgeProcreer: 'Femmes en \u00e2ge de procr\u00e9er', typeMaison: 'Type de maison',
         statutOccupant: 'Statut d\u2019occupation', feedback: 'Retour sur la situation', suggestions: 'Suggestions',
         objetPerdu: 'Objet perdu', objetPerduType: 'Type d\u2019objet perdu', objetPerduProprietaire: 'Propri\u00e9taire de l\u2019objet', objetPerduDescription: 'Description de l\u2019objet perdu',
-        enfantNom: 'Nom et pr\u00e9nom de l\u2019enfant', sexe: 'Sexe', dateNaissance: 'Date de naissance (AAAA-MM-JJ)', lieuNaissance: 'Lieu de naissance', ageMois: '\u00c2ge (mois)', cibleVaccination: 'Cible 0\u201359 mois', parentNom: 'Parent ou tuteur', parentTel: 'T\u00e9l\u00e9phone du parent', vaccine: 'Vaccin\u00e9 contre la rougeole', dateVaccination: 'Date de vaccination', nbDoses: 'Doses re\u00e7ues', carnetPresente: 'Carnet pr\u00e9sent\u00e9', confirmation: 'Confirmation de la vaccination', raisonNonVaccination: 'Raison de non-vaccination', aOrienter: '\u00c0 orienter vers un centre de sant\u00e9', pointRepere: 'Point de rep\u00e8re', descriptionHabitation: 'Adresse / description de l\u2019habitation', consentement: 'Consentement du parent', consentementDate: 'Date du consentement', ficheType: 'Type de fiche', signes: 'Signes observ\u00e9s', dateDebutSymptomes: 'D\u00e9but des sympt\u00f4mes', ageEstime: '\u00c2ge estim\u00e9', ageTexte: '\u00c2ge', patientNom: 'Nom du patient', patientTel: 'T\u00e9l\u00e9phone du patient', residence: 'R\u00e9sidence', suiviSanitaire: 'Statut du suivi sanitaire', structureReference: 'Structure sanitaire de r\u00e9f\u00e9rence', dateReferencement: 'Date de r\u00e9f\u00e9rencement', dateConsultation: 'Date de consultation', resultatEvaluation: '\u00c9valuation sanitaire', observationsVolontaire: 'Observations du volontaire'
+        enfantNom: 'Nom et pr\u00e9nom de l\u2019enfant', sexe: 'Sexe', dateNaissance: 'Date de naissance (AAAA-MM-JJ)', lieuNaissance: 'Lieu de naissance', ageMois: '\u00c2ge (mois)', cibleVaccination: 'Cible 0\u201359 mois', parentNom: 'Parent ou tuteur', parentTel: 'T\u00e9l\u00e9phone du parent', vaccine: 'Vaccin\u00e9 contre la rougeole', dateVaccination: 'Date de vaccination', nbDoses: 'Doses re\u00e7ues', carnetPresente: 'Carnet pr\u00e9sent\u00e9', confirmation: 'Confirmation de la vaccination', raisonNonVaccination: 'Raison de non-vaccination', aOrienter: '\u00c0 orienter vers un centre de sant\u00e9', pointRepere: 'Point de rep\u00e8re', descriptionHabitation: 'Adresse / description de l\u2019habitation', consentement: 'Consentement du parent', consentementDate: 'Date du consentement', ficheType: 'Type de fiche', signes: 'Signes observ\u00e9s', dateDebutSymptomes: 'D\u00e9but des sympt\u00f4mes', ageEstime: '\u00c2ge estim\u00e9', ageTexte: '\u00c2ge', patientNom: 'Nom du patient', patientTel: 'T\u00e9l\u00e9phone du patient', residence: 'R\u00e9sidence', suiviSanitaire: 'Statut du suivi sanitaire', structureReference: 'Structure sanitaire de r\u00e9f\u00e9rence', dateReferencement: 'Date de r\u00e9f\u00e9rencement', dateConsultation: 'Date de consultation', resultatEvaluation: '\u00c9valuation sanitaire', observationsVolontaire: 'Observations du volontaire', typeEpidemie: 'Type d\u2019\u00e9pid\u00e9mie', typeEpidemiePrecision: 'Pr\u00e9cision du type d\u2019\u00e9pid\u00e9mie', trancheAge: 'Tranche d\u2019\u00e2ge', horsTranche: 'Hors tranche (moins de 6 mois)', repasParJour: 'Repas par jour', bainsParJour: 'Bains par jour', gardeEnfant: 'Personnes qui gardent l\u2019enfant', gardeEnfantAutre: 'Pr\u00e9cision (garde de l\u2019enfant)', carnetSante: 'Carnet de sant\u00e9', autresSignes: 'Autres signes'
       };
       const skip = ['id', 'formType', 'photo', 'photos', 'audio', 'media', 'tracking_token_hash'];
       const val = (k, v) => {
@@ -4491,7 +4422,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     if (!rows.length) { synToast(range ? 'Aucune fiche sur cette p\u00e9riode.' : 'Aucune fiche \u00e0 exporter.'); return; }
     const num = (x) => { if (x === null || x === undefined || x === '') return ''; const v = Number(x); return isNaN(v) ? '' : v; };
     const kids = (arr, i) => (Array.isArray(arr) && arr[i]) ? num(arr[i].value) : '';
-    const fiches = [], objets = [], sigs = [], rou = [], sus = [];
+    const fiches = [], objets = [], sigs = [], rou = [], sus = [], epi = [];
     synSorted(synTree(rows)).forEach(p => synSorted(p.kids).forEach(v => synSorted(v.kids).forEach(n => synSortCases(n.cases).forEach(r => {
       const c = synCoords(r), lat = c ? c[0] : '', lng = c ? c[1] : '', loc = [p.name, v.name, n.name];
       if (r.ficheType === 'rougeole_enfant') {
@@ -4503,6 +4434,8 @@ window.adminAuthReady = AdminAuth.init().then(() => {
           [num(r.prePrimaire), num(r.primaire), num(r.secondaire), num(r.superieur), (r.personnesVulnerables || []).join(', '), num(r.enfantsSansActe), num(r.femmesEnAgeProcreer), r.typeMaison || '', r.statutOccupant || '',
            r.objetPerdu || '', r.objetPerduType || '', r.objetPerduProprietaire || '', r.objetPerduDescription || '', r.feedback || '', r.suggestions || '', lat, lng, pj]));
         if (r.objetPerdu === 'Oui') objets.push([loc[0], loc[1], loc[2], r.ref || '', synDate(r, true), r.chefFamille || '', r.telephone || '', r.objetPerduType || '', r.objetPerduProprietaire || '', r.objetPerduDescription || '']);
+      } else if (r.ficheType === 'epidemie') {
+        epi.push([loc[0], loc[1], r.arrondissement || '', n.name, r.ref || '', synDate(r, true), r.volunteer || '', (r.typeEpidemie === 'Autre \u00e9pid\u00e9mie' && r.typeEpidemiePrecision) ? 'Autre : ' + r.typeEpidemiePrecision : (r.typeEpidemie || ''), r.trancheAge || '', r.patientNom || '', r.sexe || '', r.dateNaissance || '', r.ageTexte || '', r.parentNom || '', r.patientTel || '', r.residence || '', r.dateDebutSymptomes || '', (r.signes || []).concat(r.autresSignes ? [r.autresSignes] : []).join(', '), r.repasParJour || '', r.bainsParJour || '', (r.gardeEnfant || []).map(x => (x === 'Autre' && r.gardeEnfantAutre) ? 'Autre : ' + r.gardeEnfantAutre : x).join(', '), r.carnetSante || '', r.vaccine || '', r.nbDoses || '', r.suiviSanitaire || '', r.structureReference || '', r.dateReferencement || '', r.dateConsultation || '', r.resultatEvaluation || '', synCaseState(r).text, r.observationsVolontaire || '', lat, lng]);
       } else if (r.ficheType === 'rougeole_suspect') {
         sus.push([loc[0], loc[1], r.arrondissement || '', n.name, r.ref || '', synDate(r, true), r.volunteer || '', r.patientNom || '', r.sexe || '', r.dateNaissance || '', r.ageTexte || '', r.parentNom || '', r.patientTel || '', r.residence || '', r.dateDebutSymptomes || '', (r.signes || []).join(', '), r.vaccine || '', r.nbDoses || '', r.suiviSanitaire || '', r.structureReference || '', r.dateReferencement || '', r.dateConsultation || '', r.resultatEvaluation || '', synCaseState(r).text, r.observationsVolontaire || '', lat, lng]);
       } else {
@@ -4513,10 +4446,11 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       { name: 'Fiches famille', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Type de sinistre', 'Famille vuln\u00e9rable', 'Chef de famille', '\u00c2ge', 'T\u00e9l\u00e9phone', 'Nationalit\u00e9', 'Situation professionnelle', 'Situation matrimoniale', 'Handicap', 'Taille du m\u00e9nage', 'Repas par jour']
         .concat(AGE1_LABELS.map(l => 'Enfants ' + l), AGE2_LABELS.map(l => 'Enfants ' + l), ['Pr\u00e9-primaire', 'Primaire', 'Secondaire', 'Sup\u00e9rieur', 'Personnes vuln\u00e9rables', 'Enfants sans acte de naissance', 'Femmes en \u00e2ge de procr\u00e9er', 'Type de maison', 'Statut de l\u2019occupant', 'Objet perdu', 'Type d\u2019objet perdu', 'Propri\u00e9taire de l\u2019objet', 'Description de l\u2019objet perdu', 'Retour sur la situation', 'Suggestions', 'Latitude', 'Longitude', 'Pi\u00e8ces jointes']), rows: fiches },
       { name: 'Objets perdus', headers: ['Province', 'Ville', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date', 'Chef de famille', 'T\u00e9l\u00e9phone', 'Type d\u2019objet', 'Propri\u00e9taire', 'Description'], rows: objets },
+      { name: '\u00c9pid\u00e9mie - Cas suspects', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date de signalement', 'Volontaire', 'Type d\u2019\u00e9pid\u00e9mie', 'Tranche d\u2019\u00e2ge', 'Nom et pr\u00e9nom', 'Sexe', 'Date de naissance', '\u00c2ge', 'Parent ou tuteur', 'T\u00e9l\u00e9phone', 'R\u00e9sidence', 'D\u00e9but des sympt\u00f4mes', 'Signes', 'Repas par jour', 'Bains par jour', 'Personnes qui gardent l\u2019enfant', 'Carnet de sant\u00e9', 'Vaccin\u00e9', 'Doses', 'Statut du suivi sanitaire', 'Structure de r\u00e9f\u00e9rence', 'Date de r\u00e9f\u00e9rencement', 'Date de consultation', '\u00c9valuation sanitaire', 'Statut de l\u2019alerte', 'Observations du volontaire', 'Latitude', 'Longitude'], rows: epi },
       { name: 'Rougeole - Enfants', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date d\u2019enregistrement', 'Nom et pr\u00e9nom de l\u2019enfant', 'Sexe', 'Date de naissance', 'Lieu de naissance', '\u00c2ge (mois)', 'Cible 0\u201359 mois', 'Parent ou tuteur', 'T\u00e9l\u00e9phone du parent', 'Vaccin\u00e9', 'Date de vaccination', 'Doses re\u00e7ues', 'Carnet pr\u00e9sent\u00e9', 'Confirmation', 'Raison de non-vaccination', '\u00c0 orienter', 'Point de rep\u00e8re', 'Habitation', 'Latitude', 'Longitude', 'Consentement'], rows: rou },
       { name: 'Rougeole - Cas suspects', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date de signalement', 'Volontaire', 'Patient', 'Sexe', 'Date de naissance', '\u00c2ge', 'Parent ou tuteur', 'T\u00e9l\u00e9phone', 'R\u00e9sidence', 'D\u00e9but des sympt\u00f4mes', 'Signes', 'Vaccin\u00e9', 'Doses', 'Statut du suivi sanitaire', 'Structure de r\u00e9f\u00e9rence', 'Date de r\u00e9f\u00e9rencement', 'Date de consultation', '\u00c9valuation sanitaire', 'Statut de l\u2019alerte', 'Observations du volontaire', 'Latitude', 'Longitude'], rows: sus },
       { name: 'Signalements', headers: ['Province', 'Ville', 'Quartier', 'R\u00e9f\u00e9rence', 'Date', 'Volontaire', 'Brigade / Zone', 'Type d\u2019\u00e9v\u00e9nement', 'Description', 'Personnes affect\u00e9es', 'Localisation', 'Besoins', 'Niveau d\u2019urgence', 'Statut', 'Latitude', 'Longitude'], rows: sigs }
-    ]);
+    ].filter(sh => !/^Rougeole/.test(sh.name) || sh.rows.length));
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -5350,16 +5284,207 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
   const SUIVI_SAN = ['Nouveau signalement', '\u00c0 orienter', 'R\u00e9f\u00e9r\u00e9', 'En cours de v\u00e9rification', 'Confirm\u00e9', 'Non confirm\u00e9'];
   let suspectGeo = null;
 
-  document.querySelectorAll('.rg-switch-btn').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.rg-switch-btn').forEach(x => x.classList.toggle('active', x === b));
-    document.getElementById('rgEnfantWrap').style.display = b.dataset.rg === 'enfant' ? '' : 'none';
-    document.getElementById('rgSuspectWrap').style.display = b.dataset.rg === 'suspect' ? '' : 'none';
-    if (b.dataset.rg === 'suspect') {
-      const v = document.getElementById('m2_vol');
-      const src = document.getElementById('volunteer');
-      if (v && !v.value && src && src.value) v.value = src.value;
+  // --- Fiche Épidémie : tous les cas sont des cas suspects, séparés par tranche d'âge ---
+  const TRANCHE_LABEL = { enfant: 'Enfant de 6 \u00e0 59 mois', adulte: '60 mois et plus' };
+  let epTranche = 'enfant';
+  let epGeo = null;
+  const epForm = document.getElementById('epidemieForm');
+  if (epForm) {
+    const $ = (id) => document.getElementById(id);
+    const epDob = $('ep_dob'), epAgeEst = $('ep_ageEst'), epAgeInfo = $('ep_ageInfo');
+    const tD = new Date();
+    const tIso = tD.getFullYear() + '-' + String(tD.getMonth() + 1).padStart(2, '0') + '-' + String(tD.getDate()).padStart(2, '0');
+    epDob.max = tIso;
+    $('ep_debut').max = tIso;
+
+    function epAgeData() {
+      const a = rgAge(epDob.value);
+      if (a && !a.futur) return { mois: a.mois, texte: a.texte, estime: false };
+      const raw = epAgeEst.value;
+      if (raw !== '' && !isNaN(Number(raw)) && Number(raw) >= 0) {
+        const n = Number(raw);
+        if (epTranche === 'enfant') return { mois: n, texte: n + ' mois (estim\u00e9)', estime: true };
+        return { mois: n * 12, texte: n + ' an' + (n > 1 ? 's' : '') + ' (estim\u00e9)', estime: true };
+      }
+      return null;
     }
-  }));
+    function epRefresh() {
+      const enfant = epTranche === 'enfant';
+      $('ep_ageEstLabel').textContent = enfant ? 'Ou \u00e2ge estim\u00e9 (en mois)' : 'Ou \u00e2ge estim\u00e9 (en ann\u00e9es)';
+      epAgeEst.min = enfant ? 0 : 5;
+      epAgeEst.max = enfant ? 59 : 120;
+      epAgeInfo.style.color = '';
+      const a = rgAge(epDob.value);
+      let mineur = false;
+      let msg;
+      if (a && a.futur) {
+        msg = 'La date de naissance est dans le futur : v\u00e9rifiez-la.';
+        epAgeInfo.style.color = '#c8102e';
+      } else {
+        const x = epAgeData();
+        if (!x) msg = "Renseignez la date de naissance, ou l'\u00e2ge estim\u00e9 si elle est inconnue.";
+        else {
+          mineur = x.mois < 216;
+          msg = '\u00c2ge : ' + x.texte;
+          if (enfant && x.mois >= 60) { msg += ' \u2014 60 mois ou plus : choisissez \u00ab 60 mois et plus \u00bb.'; epAgeInfo.style.color = '#c8102e'; }
+          else if (!enfant && x.mois < 60) { msg += ' \u2014 moins de 60 mois : choisissez \u00ab Enfant de 6 \u00e0 59 mois \u00bb.'; epAgeInfo.style.color = '#c8102e'; }
+          else if (enfant && x.mois < 6) { msg += ' \u2014 moins de 6 mois : la fiche sera enregistr\u00e9e et marqu\u00e9e hors tranche.'; epAgeInfo.style.color = '#b45309'; }
+          else if (mineur) msg += ' \u2014 mineur : le nom du parent ou tuteur est obligatoire.';
+        }
+      }
+      epAgeInfo.textContent = msg;
+      $('ep_gardeWrap').style.display = (enfant || mineur) ? '' : 'none';
+    }
+    document.querySelectorAll('.rg-switch-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.rg-switch-btn').forEach(x => x.classList.toggle('active', x === b));
+      epTranche = b.dataset.age;
+      epAgeEst.value = '';
+      epRefresh();
+    }));
+    epDob.addEventListener('change', epRefresh);
+    epDob.addEventListener('input', epRefresh);
+    epAgeEst.addEventListener('input', epRefresh);
+    $('ep_type').addEventListener('change', () => {
+      const autre = $('ep_type').value === 'Autre \u00e9pid\u00e9mie';
+      $('ep_typeAutreWrap').style.display = autre ? '' : 'none';
+      if (!autre) $('ep_typeAutre').value = '';
+    });
+    $('ep_vac').addEventListener('change', () => {
+      $('ep_dosesWrap').style.display = $('ep_vac').value === 'Oui' ? '' : 'none';
+    });
+    epForm.querySelectorAll('.ep_garde').forEach(c => c.addEventListener('change', () => {
+      const autre = Array.from(epForm.querySelectorAll('.ep_garde')).some(x => x.value === 'Autre' && x.checked);
+      $('ep_gardeAutre').style.display = autre ? '' : 'none';
+      if (!autre) $('ep_gardeAutre').value = '';
+    }));
+
+    const geoBtn = $('ep_geoBtn'), geoStatus = $('ep_geoStatus');
+    geoBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) { geoStatus.textContent = 'G\u00e9olocalisation indisponible sur cet appareil'; geoStatus.className = 'geo-status err'; return; }
+      geoStatus.textContent = 'Capture en cours...';
+      geoStatus.className = 'geo-status';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          epGeo = { lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) };
+          if (pos.coords.accuracy) epGeo.acc = Math.round(pos.coords.accuracy);
+          geoStatus.textContent = 'Position captur\u00e9e (' + epGeo.lat + ', ' + epGeo.lng + ')' + (epGeo.acc ? ' \u00b1 ' + epGeo.acc + ' m' : '');
+          geoStatus.className = 'geo-status ok';
+        },
+        () => { geoStatus.textContent = 'Position non disponible \u2014 r\u00e9essayez \u00e0 l\u2019ext\u00e9rieur'; geoStatus.className = 'geo-status err'; },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    });
+
+    const submitBtn = $('ep_submitBtn');
+    epForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!$('ep_ville').value.trim()) { alert('Merci de pr\u00e9ciser la Ville.'); $('ep_villeSel').focus(); return; }
+      const type = $('ep_type').value;
+      const precision = $('ep_typeAutre').value.trim();
+      if (type === 'Autre \u00e9pid\u00e9mie' && !precision) { alert('Pr\u00e9cisez le type d\u2019\u00e9pid\u00e9mie.'); $('ep_typeAutre').focus(); return; }
+      const age = epAgeData();
+      if (!age) { alert("Merci de renseigner la date de naissance ou l'\u00e2ge estim\u00e9."); return; }
+      if (epTranche === 'enfant' && age.mois >= 60) { alert('Cette personne a 60 mois ou plus : utilisez le bouton \u00ab 60 mois et plus \u00bb.'); return; }
+      if (epTranche === 'adulte' && age.mois < 60) { alert('Cette personne a moins de 60 mois : utilisez le bouton \u00ab Enfant de 6 \u00e0 59 mois \u00bb.'); return; }
+      const signes = Array.from(epForm.querySelectorAll('.ep_sign:checked')).map(x => x.value);
+      if (!signes.length) { alert('Cochez au moins un signe observ\u00e9.'); return; }
+      const mineur = age.mois < 216;
+      const parent = $('ep_parent').value.trim();
+      if (mineur && !parent) { alert('Pour un mineur, le nom du parent ou tuteur est obligatoire.'); $('ep_parent').focus(); return; }
+      if (!$('ep_consent').checked) { alert('Le consentement est n\u00e9cessaire.'); return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Transmission en cours...';
+      const gardeVisible = $('ep_gardeWrap').style.display !== 'none';
+      const garde = gardeVisible ? Array.from(epForm.querySelectorAll('.ep_garde:checked')).map(x => x.value) : [];
+      const prov = $('ep_province').value;
+      const ville = $('ep_ville').value;
+      const quartier = $('ep_quartier').value;
+      const debut = $('ep_debut').value;
+      const dDebut = new Date(debut + 'T00:00:00');
+      const label = type === 'Autre \u00e9pid\u00e9mie' ? precision : type;
+      const autresSignes = $('ep_autresSignes').value.trim();
+      const refShort = '#' + Date.now().toString().slice(-6);
+      const report = {
+        id: 'evt_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        ref: refShort,
+        volunteer: $('ep_vol').value.trim(),
+        brigade: [prov, ville].filter(Boolean).join(' \u2013 '),
+        eventType: 'Cas suspect \u2013 ' + label,
+        description: 'Cas suspect \u2013 ' + label + '. Signes : ' + signes.join(', ').toLowerCase() + (autresSignes ? ', ' + autresSignes : '') + '. D\u00e9but des sympt\u00f4mes : ' + (isNaN(dDebut.getTime()) ? debut : dDebut.toLocaleDateString('fr-FR')) + '. Tranche d\u2019\u00e2ge : ' + TRANCHE_LABEL[epTranche] + '. \u00c2ge : ' + age.texte + '.',
+        affected: 1,
+        location: quartier || ville,
+        geo: epGeo,
+        needs: [],
+        media: [],
+        level: 'eleve',
+        status: 'nouveau',
+        timestamp: new Date().toISOString(),
+        ficheType: 'epidemie',
+        typeEpidemie: type,
+        typeEpidemiePrecision: type === 'Autre \u00e9pid\u00e9mie' ? precision : '',
+        trancheAge: TRANCHE_LABEL[epTranche],
+        horsTranche: (epTranche === 'enfant' && age.mois < 6) ? 'Oui' : '',
+        ageMois: age.mois,
+        ageTexte: age.texte,
+        ageEstime: age.estime ? epAgeEst.value : '',
+        patientNom: $('ep_nom').value.trim(),
+        sexe: $('ep_sexe').value,
+        dateNaissance: epDob.value,
+        patientTel: $('ep_tel').value.trim(),
+        parentNom: parent,
+        province: prov,
+        ville: ville,
+        arrondissement: $('ep_arrondissement').value,
+        quartier: quartier,
+        residence: $('ep_residence').value.trim(),
+        dateDebutSymptomes: debut,
+        signes: signes,
+        autresSignes: autresSignes,
+        repasParJour: $('ep_repas').value,
+        bainsParJour: $('ep_bains').value,
+        gardeEnfant: garde,
+        gardeEnfantAutre: garde.indexOf('Autre') !== -1 ? $('ep_gardeAutre').value.trim() : '',
+        carnetSante: $('ep_carnet').value,
+        vaccine: $('ep_vac').value,
+        nbDoses: $('ep_vac').value === 'Oui' ? $('ep_doses').value : '',
+        observationsVolontaire: $('ep_obs').value.trim(),
+        suiviSanitaire: 'Nouveau signalement',
+        consentement: 'Oui',
+        consentementDate: new Date().toISOString()
+      };
+      try {
+        const token = createTrackingToken();
+        report.tracking_token_hash = await hashTrackingToken(token);
+        await Store.add(report);
+        saveMyReportRef(report, token);
+        $('ep_stampRef').textContent = refShort;
+        epForm.style.display = 'none';
+        $('ep_stampOverlay').classList.add('show');
+        loadMyReports();
+      } catch (err) {
+        alert('La transmission a \u00e9chou\u00e9. V\u00e9rifiez votre connexion et r\u00e9essayez.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Signaler le cas suspect';
+      }
+    });
+
+    $('ep_newBtn').addEventListener('click', () => {
+      const vol = $('ep_vol').value;
+      epForm.reset();
+      $('ep_vol').value = vol;
+      epGeo = null;
+      geoStatus.textContent = 'Non captur\u00e9e';
+      geoStatus.className = 'geo-status';
+      $('ep_typeAutreWrap').style.display = 'none';
+      $('ep_dosesWrap').style.display = 'none';
+      $('ep_gardeAutre').style.display = 'none';
+      epRefresh();
+      $('ep_stampOverlay').classList.remove('show');
+      epForm.style.display = '';
+    });
+    epRefresh();
+  }
 
   const suspectForm = document.getElementById('suspectForm');
   if (suspectForm) {
@@ -5513,9 +5638,14 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
     const telHref = String(r.patientTel || '').replace(/[^0-9+]/g, '');
     const telItem = has(r.patientTel) ? '<div class="rd-item"><small>T\u00e9l\u00e9phone</small><div><a href="tel:' + esc(telHref) + '">' + esc(r.patientTel) + '</a></div></div>' : '';
     const signs = Array.isArray(r.signes) ? r.signes : [];
-    let html = card('Patient (cas suspect de rougeole)', grid([item('Nom', r.patientNom), item('Sexe', r.sexe), item('Date de naissance', fmtD(r.dateNaissance)), item('\u00c2ge', r.ageTexte), item('Parent ou tuteur', r.parentNom), telItem, item('Province', r.province), item('Ville', r.ville), item('Arrondissement', r.arrondissement), item('Quartier', r.quartier), item('R\u00e9sidence', r.residence)])) +
-      card('Signes observ\u00e9s', (has(r.dateDebutSymptomes) ? '<div class="rd-item" style="margin-bottom:8px"><small>D\u00e9but des sympt\u00f4mes</small><div>' + esc(fmtD(r.dateDebutSymptomes)) + '</div></div>' : '') + (signs.length ? '<div class="rd-chips">' + signs.map(x => '<span class="rd-chip">' + esc(x) + '</span>').join('') + '</div>' : '')) +
-      card('Vaccination', grid([item('Vaccin\u00e9 contre la rougeole', r.vaccine), item('Doses re\u00e7ues', r.nbDoses)])) +
+    const isEpi = r.ficheType === 'epidemie';
+    const lblType = has(r.typeEpidemie) ? ((r.typeEpidemie === 'Autre \u00e9pid\u00e9mie' && has(r.typeEpidemiePrecision)) ? r.typeEpidemiePrecision : r.typeEpidemie) : '';
+    const garde = (Array.isArray(r.gardeEnfant) ? r.gardeEnfant : []).map(x => (x === 'Autre' && has(r.gardeEnfantAutre)) ? 'Autre : ' + r.gardeEnfantAutre : x).join(', ');
+    let html = (isEpi ? card('\u00c9pid\u00e9mie', grid([item('Type d\u2019\u00e9pid\u00e9mie', lblType), item('Tranche d\u2019\u00e2ge', r.trancheAge), item('Hors tranche (moins de 6 mois)', r.horsTranche)])) : '') +
+      card(isEpi ? 'Personne concern\u00e9e (cas suspect)' : 'Patient (cas suspect de rougeole)', grid([item('Nom', r.patientNom), item('Sexe', r.sexe), item('Date de naissance', fmtD(r.dateNaissance)), item('\u00c2ge', r.ageTexte), item('Parent ou tuteur', r.parentNom), telItem, item('Province', r.province), item('Ville', r.ville), item('Arrondissement', r.arrondissement), item('Quartier', r.quartier), item('R\u00e9sidence', r.residence)])) +
+      card('Signes observ\u00e9s', (has(r.dateDebutSymptomes) ? '<div class="rd-item" style="margin-bottom:8px"><small>D\u00e9but des sympt\u00f4mes</small><div>' + esc(fmtD(r.dateDebutSymptomes)) + '</div></div>' : '') + (signs.length ? '<div class="rd-chips">' + signs.map(x => '<span class="rd-chip">' + esc(x) + '</span>').join('') + '</div>' : '') + (has(r.autresSignes) ? '<div class="rd-item" style="margin-top:8px"><small>Autres signes</small><div>' + esc(r.autresSignes) + '</div></div>' : '')) +
+      (isEpi ? card('Habitudes et soins', grid([item('Repas par jour', r.repasParJour), item('Bains par jour', r.bainsParJour), item('Carnet de sant\u00e9', r.carnetSante), item('Personnes qui gardent l\u2019enfant', garde)])) : '') +
+      card('Vaccination', grid([item(isEpi ? 'Vaccin\u00e9(e) contre la maladie concern\u00e9e' : 'Vaccin\u00e9 contre la rougeole', r.vaccine), item('Doses re\u00e7ues', r.nbDoses)])) +
       card('Observations du volontaire', has(r.observationsVolontaire) ? '<p class="rd-text">' + esc(r.observationsVolontaire) + '</p>' : '');
     const cur = r.suiviSanitaire || 'Nouveau signalement';
     const suivi = isAdm
