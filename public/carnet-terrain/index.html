@@ -4357,21 +4357,35 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     if (msg) msg.style.display = 'none';
   }
 
-  function synExportCsv() {
-    const rows = synFiltered();
+  // --- Export par type de fiche ---
+  const EXP_TYPES = [['signalements', 'Signalements'], ['famille', 'Fiches famille'], ['epidemie', '\u00c9pid\u00e9mie']];
+  const EXP_LABEL = { signalements: 'Signalement', famille: 'Fiche famille', epidemie: '\u00c9pid\u00e9mie' };
+  const SHEET_GROUP = { 'Signalements': 'signalements', 'Fiches famille': 'famille', 'Objets perdus': 'famille', '\u00c9pid\u00e9mie - Cas suspects': 'epidemie', 'Rougeole - Enfants': 'epidemie', 'Rougeole - Cas suspects': 'epidemie' };
+  function synExportGroup(r) {
+    if (synIsEpi(r) || r.ficheType === 'rougeole_enfant') return 'epidemie';
+    return synIsRetour(r) ? 'famille' : 'signalements';
+  }
+  function synExportTag(types, allTag) {
+    if (!types || types.length === EXP_TYPES.length) return allTag;
+    const names = { signalements: 'signalements', famille: 'fiches-famille', epidemie: 'epidemie' };
+    return types.map(k => names[k]).join('-');
+  }
+
+  function synExportCsv(range, types) {
+    const rows = synFiltered().filter(r => synInRange(r, range) && (!types || types.indexOf(synExportGroup(r)) !== -1));
     const q = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
     const out = [['Province', 'Ville', 'Quartier', 'Type', 'R\u00e9f\u00e9rence', 'Libell\u00e9', 'Urgence', 'Statut', 'Personnes concern\u00e9es', 'Date', 'Latitude', 'Longitude'].map(q).join(';')];
     const dash = '\u2014';
     synSorted(synTree(rows)).forEach(p => synSorted(p.kids).forEach(v => synSorted(v.kids).forEach(n => synSortCases(n.cases).forEach(r => {
       const lv = synLevelInfo(r), st = synCaseState(r), c = synCoords(r);
-      out.push([p.name, v.name, n.name, synIsRetour(r) ? 'Fiche famille' : 'Signalement', r.ref || '', synTitle(r),
+      out.push([p.name, v.name, n.name, EXP_LABEL[synExportGroup(r)], r.ref || '', synTitle(r),
         lv.text === dash ? '' : lv.text, st.text, synPeople(r), synDate(r, true), c ? c[0] : '', c ? c[1] : ''].map(q).join(';'));
     }))));
     const blob = new Blob(['\uFEFF' + out.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'carnet-terrain_tableau-de-bord_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = 'carnet-terrain_' + synExportTag(types, 'tableau-de-bord') + '_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.csv';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
@@ -4439,7 +4453,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     return true;
   }
 
-  function synOpenExportDialog() {
+  function synOpenExportDialog(format) {
     const old = document.getElementById('synExpOverlay');
     if (old) old.remove();
     if (!document.getElementById('synExpStyle')) {
@@ -4448,7 +4462,7 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       st.textContent = '#synExpOverlay{position:fixed;inset:0;z-index:10100;background:rgba(16,22,30,.58);display:flex;align-items:center;justify-content:center;padding:16px}' +
         '#synExpBox{background:#fff;color:#1c2430;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}' +
         '#synExpBox h3{margin:0 0 6px;font-size:18px;font-weight:800}#synExpBox p{margin:0 0 12px;font-size:13.5px;color:#5b6676;line-height:1.45}' +
-        '.synExpChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}' +
+        '.synExpChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.synExpLbl{font-size:13px;font-weight:700;margin:2px 0 6px}' +
         '.synExpChip{border:1.5px solid #d5dbe3;background:#fff;color:#1c2430;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}' +
         '.synExpChip.on{background:#c8102e;border-color:#c8102e;color:#fff}' +
         '.synExpDates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.synExpDates label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}' +
@@ -4462,9 +4476,15 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     let key = '7';
     const overlay = document.createElement('div');
     overlay.id = 'synExpOverlay';
-    overlay.innerHTML = '<div id="synExpBox" role="dialog" aria-modal="true" aria-label="Exporter vers Excel">' +
-      '<h3>Exporter vers Excel</h3>' +
-      '<p>Choisissez la p\u00e9riode \u00e0 exporter. Les filtres du tableau de bord (province, ville, type) restent appliqu\u00e9s.</p>' +
+    const isCsv = format === 'csv';
+    const sel = { signalements: true, famille: true, epidemie: true };
+    const titre = isCsv ? 'Exporter en CSV' : 'Exporter vers Excel';
+    overlay.innerHTML = '<div id="synExpBox" role="dialog" aria-modal="true" aria-label="' + titre + '">' +
+      '<h3>' + titre + '</h3>' +
+      '<p>Choisissez le type de fiches et la p\u00e9riode \u00e0 exporter. Les filtres du tableau de bord (province, ville, type) restent appliqu\u00e9s.</p>' +
+      '<div class="synExpLbl">Type de fiches</div>' +
+      '<div class="synExpChips" id="synExpTypes"></div>' +
+      '<div class="synExpLbl">P\u00e9riode</div>' +
       '<div class="synExpChips">' + PRESETS.map(p => '<button type="button" class="synExpChip" data-key="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
       '<div class="synExpDates" id="synExpDates" style="display:none"><label>Du<input type="date" id="synExpFrom"></label><label>Au<input type="date" id="synExpTo"></label></div>' +
       '<p class="synExpCount" id="synExpCount"></p>' +
@@ -4479,28 +4499,43 @@ window.adminAuthReady = AdminAuth.init().then(() => {
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
+    function typeCounts() {
+      const c = { signalements: 0, famille: 0, epidemie: 0 };
+      base.filter(r => synInRange(r, range)).forEach(r => { c[synExportGroup(r)]++; });
+      return c;
+    }
     function refresh() {
-      overlay.querySelectorAll('.synExpChip').forEach(c => c.classList.toggle('on', c.dataset.key === key));
+      overlay.querySelectorAll('.synExpChip[data-key]').forEach(c => c.classList.toggle('on', c.dataset.key === key));
       overlay.querySelector('#synExpDates').style.display = key === 'custom' ? 'grid' : 'none';
       range = synPeriodRange(key, elFrom.value, elTo.value);
       const bad = key === 'custom' && range.from && range.to && range.from.getTime() > range.to.getTime();
-      const n = bad ? 0 : base.filter(r => synInRange(r, range)).length;
-      overlay.querySelector('#synExpCount').textContent = bad ? 'La date de d\u00e9but doit \u00eatre avant la date de fin.' : n + ' \u00e9l\u00e9ment(s) (fiches et signalements) dans cette p\u00e9riode';
+      const counts = bad ? { signalements: 0, famille: 0, epidemie: 0 } : typeCounts();
+      overlay.querySelector('#synExpTypes').innerHTML = EXP_TYPES.map(t => '<button type="button" class="synExpChip synExpType' + (sel[t[0]] ? ' on' : '') + '" data-type="' + t[0] + '">' + t[1] + ' (' + counts[t[0]] + ')</button>').join('');
+      const n = EXP_TYPES.reduce((acc, t) => acc + (sel[t[0]] ? counts[t[0]] : 0), 0);
+      const none = !EXP_TYPES.some(t => sel[t[0]]);
+      overlay.querySelector('#synExpCount').textContent = bad ? 'La date de d\u00e9but doit \u00eatre avant la date de fin.' : (none ? 'Cochez au moins un type de fiches.' : n + ' \u00e9l\u00e9ment(s) \u00e0 exporter');
       overlay.querySelector('#synExpGo').disabled = n === 0;
     }
     overlay.addEventListener('click', (e) => {
-      const chip = e.target.closest('.synExpChip');
+      const tchip = e.target.closest('.synExpType');
+      if (tchip) { const k = tchip.dataset.type; sel[k] = !sel[k]; refresh(); return; }
+      const chip = e.target.closest('.synExpChip[data-key]');
       if (chip) { key = chip.dataset.key; refresh(); return; }
       if (e.target === overlay || e.target.closest('#synExpCancel')) { close(); return; }
-      if (e.target.closest('#synExpGo')) { const r = range; close(); synExportXlsx(r); }
+      if (e.target.closest('#synExpGo')) {
+        const r = range;
+        const types = EXP_TYPES.map(t => t[0]).filter(k => sel[k]);
+        close();
+        if (isCsv) synExportCsv(r, types); else synExportXlsx(r, types);
+      }
     });
     elFrom.addEventListener('change', refresh);
     elTo.addEventListener('change', refresh);
     refresh();
   }
 
-  function synExportXlsx(range) {
-    const rows = synFiltered().filter(r => synInRange(r, range));
+  function synExportXlsx(range, types) {
+    const rows = synFiltered().filter(r => synInRange(r, range) && (!types || types.indexOf(synExportGroup(r)) !== -1));
     if (!rows.length) { synToast(range ? 'Aucune fiche sur cette p\u00e9riode.' : 'Aucune fiche \u00e0 exporter.'); return; }
     const num = (x) => { if (x === null || x === undefined || x === '') return ''; const v = Number(x); return isNaN(v) ? '' : v; };
     const kids = (arr, i) => (Array.isArray(arr) && arr[i]) ? num(arr[i].value) : '';
@@ -4532,11 +4567,11 @@ window.adminAuthReady = AdminAuth.init().then(() => {
       { name: 'Rougeole - Enfants', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date d\u2019enregistrement', 'Nom et pr\u00e9nom de l\u2019enfant', 'Sexe', 'Date de naissance', 'Lieu de naissance', '\u00c2ge (mois)', 'Cible 0\u201359 mois', 'Parent ou tuteur', 'T\u00e9l\u00e9phone du parent', 'Vaccin\u00e9', 'Date de vaccination', 'Doses re\u00e7ues', 'Carnet pr\u00e9sent\u00e9', 'Confirmation', 'Raison de non-vaccination', '\u00c0 orienter', 'Point de rep\u00e8re', 'Habitation', 'Latitude', 'Longitude', 'Consentement'], rows: rou },
       { name: 'Rougeole - Cas suspects', headers: ['Province', 'Ville', 'Arrondissement', 'Quartier / village', 'R\u00e9f\u00e9rence', 'Date de signalement', 'Volontaire', 'Patient', 'Sexe', 'Date de naissance', '\u00c2ge', 'Parent ou tuteur', 'T\u00e9l\u00e9phone', 'R\u00e9sidence', 'D\u00e9but des sympt\u00f4mes', 'Signes', 'Vaccin\u00e9', 'Doses', 'Statut du suivi sanitaire', 'Structure de r\u00e9f\u00e9rence', 'Date de r\u00e9f\u00e9rencement', 'Date de consultation', '\u00c9valuation sanitaire', 'Statut de l\u2019alerte', 'Observations du volontaire', 'Latitude', 'Longitude'], rows: sus },
       { name: 'Signalements', headers: ['Province', 'Ville', 'Quartier', 'R\u00e9f\u00e9rence', 'Date', 'Volontaire', 'Brigade / Zone', 'Type d\u2019\u00e9v\u00e9nement', 'Description', 'Personnes affect\u00e9es', 'Localisation', 'Besoins', 'Niveau d\u2019urgence', 'Statut', 'Latitude', 'Longitude'], rows: sigs }
-    ].filter(sh => !/^Rougeole/.test(sh.name) || sh.rows.length));
+    ].filter(sh => (!types || types.indexOf(SHEET_GROUP[sh.name]) !== -1) && (!/^Rougeole/.test(sh.name) || sh.rows.length)));
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'carnet-terrain_fiches_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.xlsx';
+    a.download = 'carnet-terrain_' + synExportTag(types, 'fiches') + '_' + (range ? range.tag : new Date().toISOString().slice(0, 10)) + '.xlsx';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
@@ -4796,8 +4831,8 @@ table.syn-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1
       const t = e.target;
       if (t.closest('#synClose')) { synClose(); return; }
       if (t.closest('#synRefresh')) { synLoad(); return; }
-      if (t.closest('#synXlsx')) { synOpenExportDialog(); return; }
-      if (t.closest('#synCsv')) { synExportCsv(); return; }
+      if (t.closest('#synXlsx')) { synOpenExportDialog('xlsx'); return; }
+      if (t.closest('#synCsv')) { synOpenExportDialog('csv'); return; }
       if (t.closest('#synPrint')) { window.print(); return; }
       if (t.closest('#synReset')) { resetFilters(); synRender(); return; }
       if (t.closest('#synFit')) { SYN.fit = true; synRender(); return; }
